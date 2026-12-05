@@ -3,12 +3,13 @@ import type { ReactNode } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Banner, Button, Input } from '@design-system/components'
 import { useAuth } from '../auth/AuthContext'
-import { applyFilters, filtersFor, mealFromSlug, mealPath, mealPlural, parseFilters, rowLine, writeFilters, EVERYTHING_PATH, FAVOURITES_PATH } from '../lib/grouping'
+import { applyFilters, filtersFor, mealFromSlug, mealPath, mealPlural, occasionFromSlug, occasionPath, parseFilters, rowLine, writeFilters, EVERYTHING_PATH, FAVOURITES_PATH } from '../lib/grouping'
 import type { BackState, FilterKey, Filters, PageKind } from '../lib/grouping'
 import { FOOD_TYPES, MEALS, TIME_TAGS, listRecipes, timeLabel } from '../lib/recipes'
 import type { RecipeSummary, TimeTag } from '../lib/recipes'
 import { BackLink } from './BackLink'
 import { FavouriteButton } from './FavouriteButton'
+import { CandyStripe, HeaderDusting, isFestiveSeason } from '../festive'
 import { AddButton } from './AddButton'
 import { FilterDropdown } from './FilterDropdown'
 import { Notice } from './Notice'
@@ -22,9 +23,10 @@ const countText = (n: number) => `${n} ${n === 1 ? 'recipe' : 'recipes'}`
 const FILTER_LABEL: Record<FilterKey, string> = { meal: 'Meal', food: 'Food type', time: 'Time', by: 'Added by' }
 
 /** The list pages: /meals/:meal, /everything and /favourites. Remounted per page so search and filter lists reset. */
-export function ListPage({ kind }: { kind: 'meal' | 'everything' | 'favourites' }) {
-  const { meal: slug } = useParams()
+export function ListPage({ kind }: { kind: 'meal' | 'occasion' | 'everything' | 'favourites' }) {
+  const { meal: slug, occasion: occasionSlug } = useParams()
   const meal = kind === 'meal' ? mealFromSlug(slug) : null
+  const occasion = kind === 'occasion' ? occasionFromSlug(occasionSlug) : null
   if (kind === 'meal' && !meal) {
     return (
       <section className="flex flex-col items-start gap-3 py-4">
@@ -34,8 +36,21 @@ export function ListPage({ kind }: { kind: 'meal' | 'everything' | 'favourites' 
       </section>
     )
   }
-  const page: PageKind = kind === 'meal' && meal ? { kind: 'meal', meal } : kind === 'favourites' ? { kind: 'favourites' } : { kind: 'everything' }
-  return <ListPageBody key={kind + (meal ?? '')} page={page} />
+  if (kind === 'occasion' && !occasion) {
+    return (
+      <section className="flex flex-col items-start gap-3 py-4">
+        <h2 className="text-2xl">We could not find that page</h2>
+        <p className="text-muted-foreground">The link may not be quite right. Head back to see all the meals.</p>
+        <BackLink>All meals</BackLink>
+      </section>
+    )
+  }
+  const page: PageKind =
+    kind === 'meal' && meal ? { kind: 'meal', meal }
+    : kind === 'occasion' && occasion ? { kind: 'occasion', occasion }
+    : kind === 'favourites' ? { kind: 'favourites' }
+    : { kind: 'everything' }
+  return <ListPageBody key={kind + (meal ?? occasion ?? '')} page={page} />
 }
 
 function ListPageBody({ page }: { page: PageKind }) {
@@ -49,8 +64,9 @@ function ListPageBody({ page }: { page: PageKind }) {
   const searchButton = useRef<HTMLButtonElement>(null)
 
   const pageMeal = page.kind === 'meal' ? page.meal : null
-  const heading = page.kind === 'meal' ? page.meal : page.kind === 'favourites' ? 'Favourites' : 'Everything'
-  const basePath = page.kind === 'meal' ? mealPath(page.meal) : page.kind === 'favourites' ? FAVOURITES_PATH : EVERYTHING_PATH
+  const pageOccasion = page.kind === 'occasion' ? page.occasion : null
+  const heading = page.kind === 'meal' ? page.meal : page.kind === 'occasion' ? page.occasion : page.kind === 'favourites' ? 'Favourites' : 'Everything'
+  const basePath = page.kind === 'meal' ? mealPath(page.meal) : page.kind === 'occasion' ? occasionPath(page.occasion) : page.kind === 'favourites' ? FAVOURITES_PATH : EVERYTHING_PATH
 
   // The full list is loaded once (and again after signing back in or a retry); filtering happens in the browser.
   const key = JSON.stringify([attempt, status === 'signed-in'])
@@ -78,7 +94,12 @@ function ListPageBody({ page }: { page: PageKind }) {
 
   // The set this page is about, before filters: one meal, the hearted recipes, or everything.
   const base = loaded
-    ? loaded.recipes.filter((r) => (pageMeal ? r.meals.includes(pageMeal) : page.kind === 'favourites' ? loaded.favouriteIds.has(r.id) : true))
+    ? loaded.recipes.filter((r) =>
+        pageMeal ? r.meals.includes(pageMeal)
+        : pageOccasion ? r.occasions.includes(pageOccasion)
+        : page.kind === 'favourites' ? loaded.favouriteIds.has(r.id)
+        : true,
+      )
     : null
   const names = base ? [...new Set(base.map((r) => r.addedBy.trim()).filter((n) => n))].sort((a, b) => a.localeCompare(b)) : null
   // Parsed again once the names load, so a name nobody has is dropped.
@@ -107,7 +128,7 @@ function ListPageBody({ page }: { page: PageKind }) {
     if (searching) document.getElementById('list-search')?.focus()
   }, [searching])
 
-  const backState: BackState = { from: { label: pageMeal ?? (page.kind === 'favourites' ? 'Favourites' : 'Everything'), to: basePath + location.search } }
+  const backState: BackState = { from: { label: pageMeal ?? pageOccasion ?? (page.kind === 'favourites' ? 'Favourites' : 'Everything'), to: basePath + location.search } }
   const rowMode = pageMeal ? 'meal-page' : 'with-meals'
   const noun = pageMeal ? mealPlural(pageMeal) : 'recipes'
 
@@ -126,14 +147,17 @@ function ListPageBody({ page }: { page: PageKind }) {
     return v && filterKey === 'time' ? timeLabel(v as TimeTag) : v
   }
 
+  const snowyHeader = page.kind === 'occasion' && page.occasion === 'Christmas' && isFestiveSeason(new Date())
   const filterKeys = filtersFor(page).filter((k) => k !== 'by' || (names && names.length > 0))
 
   return (
     <section className="flex flex-col gap-3" style={{ paddingBottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="min-w-0 text-3xl [overflow-wrap:anywhere]">{heading}</h2>
-        {results && <p className="shrink-0 text-muted-foreground">{countText(results.length)}</p>}
+      <div className="relative flex items-baseline justify-between gap-3">
+        {snowyHeader && <HeaderDusting />}
+        <h2 className="relative min-w-0 text-3xl [overflow-wrap:anywhere]">{heading}</h2>
+        {results && <p className="relative shrink-0 text-muted-foreground">{countText(results.length)}</p>}
       </div>
+      {snowyHeader && <CandyStripe />}
 
       {base && base.length > 0 && (
         <>
@@ -239,7 +263,7 @@ function ListPageBody({ page }: { page: PageKind }) {
 
       <Notice />
 
-      <AddButton meal={pageMeal} />
+      <AddButton meal={pageMeal} occasion={pageOccasion} festiveRed={pageOccasion === 'Christmas'} />
     </section>
   )
 }

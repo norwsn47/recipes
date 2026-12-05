@@ -102,6 +102,9 @@ export function RecipeView() {
         {r.foodTypes.map((f) => (
           <Badge key={f} variant="tint">{f}</Badge>
         ))}
+        {r.occasions.map((o) => (
+          <Badge key={o} variant="tint">{o}</Badge>
+        ))}
         <p className="text-sm text-muted-foreground">{r.addedBy} · {shortDate(r.createdAt)}</p>
       </div>
 

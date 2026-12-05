@@ -1,5 +1,5 @@
 # Outbuild design system
-Last updated: 31 October 2026
+Last updated: 5 December 2026
 
 A starter template, not a fixed spec. This is the design system every new project starts from: the rules for using `tokens.css` and `components/`. The kit is copied into each project, and from then on the project's copy is edited directly to suit it (colours, type, components, rules). Every UI agent reads this file, so keep it accurate when you change things; there is no separate project `DESIGN.md`.
 
@@ -12,10 +12,14 @@ Flat, white, one green, generous space, big confident type. Restraint over richn
 - **Light green tint (`accent`)** is for hover, selected and highlighted fills. Text on it uses `accent-foreground`.
 - **Amber-orange (`highlight`, `#FCA106`)** is for small highlights only: badges, a key data point, one chart series. Never body text, never a button or link. Dark text on it (`highlight-foreground`), never white.
 - **Rust (`destructive`)** is for errors and destructive actions only.
+- **Festive red (`festive`, `#A01820`) is a seasonal accent**, not a brand colour: a rare, one-off emphasis for time-limited surfaces (the Christmas tile and its decorations, and the floating + button, December only). Use it as a fill only, never for links, errors or text on white. Text on it: `festive-foreground` (white) for titles and the + glyph, `festive-muted-foreground` (`#F8DCDC`) for secondary lines. Classes: `bg-festive text-festive-foreground` and `text-festive-muted-foreground`. Distinct from the rust `destructive`, which stays for errors. In December it is also the fill of the floating + button on Home and on the Christmas page (owner decision, 5 December 2026); the button returns to primary green afterwards.
+- **Ice (`ice`, `#D6ECF3`)** is a pale icy blue for the shaded underside of snow caps on the seasonal decorations. Decorative only: never text, icons, borders or any UI. Classes: `fill-ice`, `stroke-ice`, `bg-ice`. About 1.2:1 on white by design, so a snow shape must never rely on it alone for meaning.
 - Text: `foreground` for content, `muted-foreground` for secondary text. Both pass 4.5:1 on white.
 
 ## Contrast (checked)
 Text at least 4.5:1; icons, control borders, focus rings and chart series at least 3:1. The one exception is the amber highlight (`highlight`, `#FCA106`, about 2:1 on white): it is a fill colour, always carries dark text (8.4:1), and an amber chart series needs a direct label or a thin dark outline. `border` (about 1.5:1) is decorative only (card outlines, dividers); form fields use `input` (3.8:1). The system is light only: there is no dark mode.
+
+On `festive` (`#A01820`; WCAG ratios computed by hand): white text 7.9:1, `festive-muted-foreground` text 6.1:1. At `hover:bg-festive/90` over white these are about 6.7:1 and 5.2:1. The red itself against the white page is 7.9:1. The white + glyph on the red button is 7.9:1 (needs 3:1). The focus ring stays the green `ring` (`#2D6A4F`) and is drawn as an outline in the offset gap (`outline-offset-2`), which shows the white page: ring against the white gap is 6.4:1 (needs 3:1), and the red button against the white page is 7.9:1. Ring directly against the red would only be about 1.2:1, so the offset gap must be kept on this button.
 
 ## Shape and depth
 - Flat. No shadows on cards or static surfaces (all shadow tokens are zero). Only `shadow-float` (dialogs, popovers) casts a shadow.
@@ -44,6 +48,7 @@ Where this system departs from the general Outbuild design language on purpose, 
 - **All headings are bold (700)**, not only the single most important text on a screen.
 - **Body text is 17px**, and headings are large, for readability outdoors and a confident, IKEA-like feel.
 - **Two accents beyond the brand green:** the amber highlight and the error rust, each with a defined job.
+- **A seasonal festive red** for the Christmas tile (owner decision, 5 December 2026), widened the same day to the floating + button in December. It is a third accent, restricted to those time-limited surfaces; it bends "one brand colour does the work" on purpose and should not spread. The pale `ice` blue is its decorative companion (snow shading only).
 - **Light only.** There is no dark mode.
 - **Family Recipes shows the Outbuild mark in the settings pop-up**, not on the home screen (owner decision, 18 October 2026).
 - **Home meal tiles use the muted surface** with no border (owner decision, 31 October 2026); only the Everything tile is outlined and Favourites is primary green. Text on them passes contrast; the tile edge itself is deliberately soft.

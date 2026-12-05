@@ -1,6 +1,6 @@
 // Pure logic for the home tiles, the list pages, their URL filters and the back link. No DOM or React, so it is unit tested.
-import { FOOD_TYPES, MEALS, TIME_TAGS, timeLabel } from './recipes'
-import type { FoodType, Meal, RecipeSummary, TimeTag } from './recipes'
+import { FOOD_TYPES, MEALS, OCCASIONS, TIME_TAGS, timeLabel } from './recipes'
+import type { FoodType, Meal, Occasion, RecipeSummary, TimeTag } from './recipes'
 
 export const FAVOURITES_PATH = '/favourites'
 export const EVERYTHING_PATH = '/everything'
@@ -23,6 +23,20 @@ export function mealPlural(meal: Meal): string {
   return /(ch|sh|s|x)$/.test(lower) ? `${lower}es` : `${lower}s`
 }
 
+/** "Christmas" becomes "christmas"; the occasion pages live at /occasions/:slug. */
+export const occasionSlug = (occasion: Occasion): string => occasion.toLowerCase()
+export const occasionPath = (occasion: Occasion): string => `/occasions/${occasionSlug(occasion)}`
+
+/** The occasion for a URL slug (any case), or null when it is not one of the fixed occasions. */
+export function occasionFromSlug(slug: string | undefined): Occasion | null {
+  if (!slug) return null
+  const lower = slug.toLowerCase()
+  return OCCASIONS.find((o) => occasionSlug(o) === lower) ?? null
+}
+
+/** The occasion named by a `?occasion=` query value (exact match against the fixed list), or null. */
+export const occasionFromQuery = (value: string | null): Occasion | null => OCCASIONS.find((o) => o === value) ?? null
+
 // ---------------------------------------------------------------------------------------------------------------
 // Home tiles
 
@@ -32,16 +46,20 @@ export interface TileCounts {
   total: number
   /** A recipe with several meals counts in each, so these can add up to more than `total`. */
   meals: Record<Meal, number>
+  /** Recipes tagged with each occasion. */
+  occasions: Record<Occasion, number>
 }
 
 export function tileCounts(recipes: readonly RecipeSummary[], favouriteIds: ReadonlySet<string>): TileCounts {
   const meals = Object.fromEntries(MEALS.map((m) => [m, 0])) as Record<Meal, number>
+  const occasions = Object.fromEntries(OCCASIONS.map((o) => [o, 0])) as Record<Occasion, number>
   let favourites = 0
   for (const r of recipes) {
     if (favouriteIds.has(r.id)) favourites += 1
     for (const m of new Set(r.meals)) meals[m] += 1
+    for (const o of new Set(r.occasions ?? [])) occasions[o] += 1
   }
-  return { favourites, total: recipes.length, meals }
+  return { favourites, total: recipes.length, meals, occasions }
 }
 
 /**
@@ -77,7 +95,7 @@ export function recentlyViewed(recipes: readonly RecipeSummary[], n = 3): Recipe
 // ---------------------------------------------------------------------------------------------------------------
 // Pages and filters
 
-export type PageKind = { kind: 'meal'; meal: Meal } | { kind: 'everything' } | { kind: 'favourites' }
+export type PageKind = { kind: 'meal'; meal: Meal } | { kind: 'occasion'; occasion: Occasion } | { kind: 'everything' } | { kind: 'favourites' }
 export type FilterKey = 'meal' | 'food' | 'time' | 'by'
 
 /** The filters each page offers, in display order. */
@@ -86,6 +104,7 @@ export function filtersFor(page: PageKind): FilterKey[] {
     case 'meal':
       return ['food', 'time', 'by']
     case 'everything':
+    case 'occasion':
       return ['meal', 'food', 'time', 'by']
     case 'favourites':
       return ['meal', 'time']
@@ -179,7 +198,7 @@ export function rowLine(recipe: RecipeSummary, mode: 'meal-page' | 'with-meals')
 // ---------------------------------------------------------------------------------------------------------------
 // Back link
 
-export type BackLabel = 'All meals' | Meal | 'Favourites' | 'Everything'
+export type BackLabel = 'All meals' | Meal | Occasion | 'Favourites' | 'Everything'
 export interface BackTarget {
   label: BackLabel
   /** An in-app path, with the filter query when there is one. */
@@ -201,7 +220,9 @@ function pathFor(label: BackLabel): string {
   if (label === 'All meals') return '/'
   if (label === 'Favourites') return FAVOURITES_PATH
   if (label === 'Everything') return EVERYTHING_PATH
-  return mealPath(label)
+  const occasion = OCCASIONS.find((o) => o === label)
+  if (occasion) return occasionPath(occasion)
+  return mealPath(label as Meal)
 }
 
 /**
@@ -216,7 +237,7 @@ export function backTargetFromState(state: unknown): BackTarget {
   if (typeof from !== 'object' || from === null) return DEFAULT_BACK
   const { label, to } = from as { label?: unknown; to?: unknown }
   if (typeof label !== 'string' || typeof to !== 'string') return DEFAULT_BACK
-  const known: BackLabel[] = ['All meals', ...MEALS, 'Favourites', 'Everything']
+  const known: BackLabel[] = ['All meals', ...MEALS, ...OCCASIONS, 'Favourites', 'Everything']
   const matched = known.find((l) => l === label)
   if (!matched) return DEFAULT_BACK
   const path = pathFor(matched)

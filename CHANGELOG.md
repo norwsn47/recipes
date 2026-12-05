@@ -8,6 +8,12 @@ Last updated: 5 December 2026
 ## 5 December 2026 - Recipe limit raised to 500 per person
 - Decision (owner): the per-user recipe cap goes from 50 to 500 (in-code default; `MAX_USER_RECIPES` can still override it). File storage stays capped at 100 MB per user and 5 GB overall. Note: the recipe list returns at most 1,000 rows in total (`MAX_LIST_ROWS`), so past that the oldest recipes would drop off lists.
 
+## 5 December 2026 - Occasion tag and a seasonal Christmas tile
+- Behaviour change (owner): recipes gain a third, optional tag layer, Occasion (fixed list in code, currently Christmas only), because Christmas recipes are also Dinner, Dessert or Baking. Migration 0009 adds `recipe_occasions`; apply it to remote D1 after 0008 and before merging.
+- Decision (owner): the Lunch tile is removed from the home grid only (nothing was filed under it). Lunch stays a meal tag on the form, in filters and at `/meals/lunch`.
+- Decision (owner): a festive red Christmas tile sits before Everything during December only (device local date); out of season Everything spans full width. `/occasions/christmas` works all year by link. The red (`--festive`) is a seasonal accent for this tile only.
+- Behaviour change (owner): in December the app plays a few seconds of falling snow on every load (canvas overlay, tap to dismiss, skipped with reduced motion), and adds snow caps to the Christmas tile and the + button (which turns festive red on Home and the Christmas page), plus a candy-cane stripe and snow dusting under the Christmas page heading. Our own drawings, not stock artwork.
+
 ## 28 November 2026 - Share preview shows the title only
 - Decision (owner): `/r/:id` link previews drop the image and the "meals · food types · time · Family Recipes" description, and the query reads only the title. Chat apps now show the recipe name in bold and the web address. `public/og-image.png` and `npm run og-image` stay in place, unused, in case the image comes back.
 

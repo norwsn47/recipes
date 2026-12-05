@@ -4,7 +4,7 @@ import { MAX_NOTES, MAX_NOTES_RAW, validateRecipe } from '../src/lib/recipes'
 import type { RecipeInput } from '../src/lib/recipes'
 import { isHtmlNotes as serverIsHtml, notesVisibleLength as serverLength } from '../worker/recipe-validation'
 
-const base: RecipeInput = { title: 'Soup', timeTag: 'Around 1 hr', meals: ['Dinner'], foodTypes: [], link: '', notes: '' }
+const base: RecipeInput = { title: 'Soup', timeTag: 'Around 1 hr', meals: ['Dinner'], foodTypes: [], occasions: [], link: '', notes: '' }
 
 describe('isHtmlNotes', () => {
   it('is true only when the trimmed text starts with <p>, <ul> or <ol>', () => {

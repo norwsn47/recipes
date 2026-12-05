@@ -8,9 +8,10 @@ import {
   takeWriteToken,
 } from './limits'
 import {
-  FOOD_TYPES, MAX_BODY_BYTES, MEALS, isFoodType, isMeal, isTimeTag, sortFoodTypes, sortMeals, validateRecipeInput,
+  FOOD_TYPES, MAX_BODY_BYTES, MEALS, OCCASIONS, isFoodType, isMeal, isOccasion, isTimeTag, sortFoodTypes, sortMeals,
+  sortOccasions, validateRecipeInput,
 } from './recipe-validation'
-import type { FoodType, Meal, RecipeInput, TimeTag } from './recipe-validation'
+import type { FoodType, Meal, Occasion, RecipeInput, TimeTag } from './recipe-validation'
 import type { SessionUser } from './session'
 
 const MAX_SEARCH_LENGTH = 100
@@ -28,6 +29,7 @@ interface RecipeRow {
   added_by: string
   meals: string | null
   food_types: string | null
+  occasions: string | null
   has_files: number
   favourite: number
   viewed_at: number | null
@@ -38,6 +40,7 @@ const SELECT_RECIPE = `
          u.name AS added_by,
          (SELECT group_concat(meal) FROM recipe_meals WHERE recipe_id = r.id) AS meals,
          (SELECT group_concat(food_type) FROM recipe_food_types WHERE recipe_id = r.id) AS food_types,
+         (SELECT group_concat(occasion) FROM recipe_occasions WHERE recipe_id = r.id) AS occasions,
          EXISTS (SELECT 1 FROM recipe_files WHERE recipe_id = r.id) AS has_files,
          EXISTS (SELECT 1 FROM favourites fv WHERE fv.recipe_id = r.id AND fv.user_id = ?) AS favourite,
          (SELECT viewed_at FROM recipe_views rv WHERE rv.recipe_id = r.id AND rv.user_id = ?) AS viewed_at
@@ -53,6 +56,7 @@ function summary(row: RecipeRow, user: SessionUser) {
     timeTag: row.time_tag,
     meals: sortMeals((row.meals ?? '').split(',')),
     foodTypes: sortFoodTypes((row.food_types ?? '').split(',')),
+    occasions: sortOccasions((row.occasions ?? '').split(',')),
     addedBy: firstName(row.added_by), // first name only; the full name and owner id never leave the server
     canEdit: row.user_id === user.id,
     createdAt: new Date(row.created_at).toISOString(),
@@ -176,7 +180,7 @@ async function recipeView(env: AppEnv, user: SessionUser, id: string) {
   return row ? detail(row, user, files) : null
 }
 
-/** GET /api/recipes?time=&meal=&foodType=&q=&favourites=1 */
+/** GET /api/recipes?time=&meal=&foodType=&occasion=&q=&favourites=1 */
 export async function listRecipes(request: Request, env: AppEnv, user: SessionUser): Promise<Response> {
   const params = new URL(request.url).searchParams
   const where: string[] = []
@@ -201,6 +205,12 @@ export async function listRecipes(request: Request, env: AppEnv, user: SessionUs
     if (!isFoodType(foodType)) return errorResponse(400, 'invalid_filter', `Food type must be one of: ${FOOD_TYPES.join(', ')}.`)
     where.push('EXISTS (SELECT 1 FROM recipe_food_types t WHERE t.recipe_id = r.id AND t.food_type = ?)')
     binds.push(foodType)
+  }
+  const occasion = params.get('occasion')
+  if (occasion !== null && occasion !== '') {
+    if (!isOccasion(occasion)) return errorResponse(400, 'invalid_filter', `Occasion must be one of: ${OCCASIONS.join(', ')}.`)
+    where.push('EXISTS (SELECT 1 FROM recipe_occasions o WHERE o.recipe_id = r.id AND o.occasion = ?)')
+    binds.push(occasion)
   }
 
   // favourites=1 keeps only the session user's own favourites. Any other value is no filter.
@@ -260,6 +270,13 @@ const foodTypeInserts = (env: AppEnv, id: string, foodTypes: FoodType[]) =>
     ).bind(id, t),
   )
 
+const occasionInserts = (env: AppEnv, id: string, occasions: Occasion[]) =>
+  occasions.map((o) =>
+    env.DB.prepare(
+      'INSERT INTO recipe_occasions (recipe_id, occasion) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM recipes WHERE id = ?1)',
+    ).bind(id, o),
+  )
+
 const FILES_CHANGED = () =>
   errorResponse(409, 'conflict', 'Your files changed while saving. Try again.')
 
@@ -302,6 +319,7 @@ export async function createRecipe(request: Request, env: AppEnv, user: SessionU
       ).bind(id, user.id, input.title, input.timeTag, input.link, input.notes, now, max),
       ...mealInserts(env, id, input.meals),
       ...foodTypeInserts(env, id, input.foodTypes),
+      ...occasionInserts(env, id, input.occasions),
       ...incoming.map((f) => fileInsert(env, id, user.id, now, f)),
     ])
   } catch (err) {
@@ -383,8 +401,10 @@ export async function updateRecipe(
       ).bind(input.title, input.timeTag, input.link, input.notes, now, id, user.id),
       env.DB.prepare('DELETE FROM recipe_meals WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, user.id),
       env.DB.prepare('DELETE FROM recipe_food_types WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, user.id),
+      env.DB.prepare('DELETE FROM recipe_occasions WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, user.id),
       ...mealInserts(env, id, input.meals),
       ...foodTypeInserts(env, id, input.foodTypes),
+      ...occasionInserts(env, id, input.occasions),
       // Removals come before inserts so the freed bytes count for the new files' cap checks.
       ...removing.map((f) =>
         env.DB.prepare('DELETE FROM recipe_files WHERE id = ?1 AND recipe_id = ?2 AND user_id = ?3').bind(f.id, id, user.id)),
