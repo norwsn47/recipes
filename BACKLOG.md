@@ -12,12 +12,6 @@ Last updated: 5 December 2026
 
 ## To do
 
-### 37. Apply the Occasion migration to remote D1 before merging
-Manual step for you (branch claude/funny-dirac-qc8bp7). Adds `recipe_occasions`; it is the next migration after 0008, so apply it after 0008 (#35). Never apply with --remote without asking.
-
-### 35. Apply migration 0008 to remote D1 before merging rich-text notes
-Manual step for you. It rebuilds `recipes` and its 5 child tables, so first take a backup (`npx wrangler d1 export family-recipes-db --remote --output=<file outside git>`), apply at a quiet moment, then compare row counts and check no `tmp_*` tables remain. Never apply with --remote without asking.
-
 ### 33. Lazy-load the notes editor
 Tiptap added about 131 kB gzip to the entry chunk (80 to 211 kB). Load NotesEditor and NotesView with React.lazy and Suspense so sign-in and list pages stay light.
 
