@@ -33,6 +33,10 @@
   --ring: #2d6a4f;
   --highlight: #fca106;
   --highlight-foreground: #1c1b19;
+  --festive: #a01820;
+  --festive-foreground: #ffffff;
+  --festive-muted-foreground: #f8dcdc;
+  --ice: #d6ecf3;
   --chart-1: #2d6a4f;
   --chart-2: #5aa37f;
   --chart-3: #fca106;
@@ -91,6 +95,10 @@
   --color-ring: var(--ring);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-festive: var(--festive);
+  --color-festive-foreground: var(--festive-foreground);
+  --color-festive-muted-foreground: var(--festive-muted-foreground);
+  --color-ice: var(--ice);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -173,6 +181,8 @@
       <div><div class="h-14 rounded-lg bg-muted"></div><p class="mt-1 text-sm">muted</p></div>
       <div><div class="h-14 rounded-lg bg-highlight"></div><p class="mt-1 text-sm">highlight</p></div>
       <div><div class="h-14 rounded-lg bg-destructive"></div><p class="mt-1 text-sm">destructive</p></div>
+      <div><div class="h-14 rounded-lg bg-festive"></div><p class="mt-1 text-sm">festive (seasonal)</p></div>
+      <div><div class="h-14 rounded-lg border border-border bg-ice"></div><p class="mt-1 text-sm">ice (snow shading)</p></div>
       <div><div class="h-14 rounded-lg bg-foreground"></div><p class="mt-1 text-sm">foreground</p></div>
       <div><div class="h-14 rounded-lg border-2 border-input bg-background"></div><p class="mt-1 text-sm">input border</p></div>
     </div>
@@ -183,6 +193,19 @@
       <div class="w-full rounded-lg bg-chart-4" style="height:40%"></div>
       <div class="w-full rounded-lg bg-chart-5" style="height:28%"></div>
     </div>
+  </section>
+
+  <section class="space-y-3">
+    <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Seasonal accent (festive red, rare)</p>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="min-h-24 rounded-lg bg-muted p-4"><p class="font-semibold">Dinner</p><p class="text-sm text-muted-foreground">12 recipes</p></div>
+      <div class="min-h-24 rounded-lg bg-festive p-4 text-festive-foreground"><p class="font-semibold">Christmas</p><p class="text-sm text-festive-muted-foreground">4 recipes</p></div>
+    </div>
+    <div class="flex items-center gap-3 py-2">
+      <button type="button" aria-label="Add a recipe" class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-festive text-3xl font-semibold text-festive-foreground hover:bg-festive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><span aria-hidden="true">+</span></button>
+      <p class="text-sm">Floating + button in December (shown static here; it floats in the app, so it carries shadow-float there).</p>
+    </div>
+    <p class="text-sm text-muted-foreground">Fill for the Christmas tile and the + button only, December only. White text or + glyph 7.9:1, secondary text 6.1:1. Ice (above) is decorative snow shading only, never text or UI.</p>
   </section>
 
   <section class="space-y-3">

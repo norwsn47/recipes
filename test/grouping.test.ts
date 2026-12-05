@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_BACK, EVERYTHING_PATH, FAVOURITES_PATH, applyFilters, backTargetFromState, filtersFor, justAdded, mealFromSlug,
+  DEFAULT_BACK, EVERYTHING_PATH, FAVOURITES_PATH, applyFilters, backTargetFromState, filtersFor, justAdded, mealFromSlug, occasionFromQuery, occasionFromSlug, occasionPath,
   mealPath, mealPlural, mealSlug, parseFilters, recentlyViewed, rowLine, tileCounts, writeFilters,
 } from '../src/lib/grouping'
 import type { PageKind } from '../src/lib/grouping'
 import type { FoodType, Meal, RecipeSummary, TimeTag } from '../src/lib/recipes'
 
 function recipe(id: string, over: Partial<RecipeSummary> = {}): RecipeSummary {
-  return { id, title: id, timeTag: 'Less than 30 mins', meals: ['Dinner'], foodTypes: [], addedBy: 'Will', canEdit: false, createdAt: '2026-10-01T00:00:00Z', link: null, hasFiles: false, favourite: false, viewedAt: null, ...over }
+  return { id, title: id, timeTag: 'Less than 30 mins', meals: ['Dinner'], foodTypes: [], occasions: [], addedBy: 'Will', canEdit: false, createdAt: '2026-10-01T00:00:00Z', link: null, hasFiles: false, favourite: false, viewedAt: null, ...over }
 }
 const q = (s: string) => new URLSearchParams(s)
 const meal = (m: Meal): PageKind => ({ kind: 'meal', meal: m })
@@ -43,8 +43,13 @@ describe('tileCounts', () => {
     const c = tileCounts([recipe('a'), recipe('b')], new Set(['a', 'gone']))
     expect(c.favourites).toBe(1)
   })
+  it('counts recipes tagged Christmas, and leaves untagged ones out', () => {
+    const c = tileCounts([recipe('a', { occasions: ['Christmas'] }), recipe('b', { occasions: ['Christmas'], meals: ['Dessert', 'Baking'] }), recipe('c')], new Set())
+    expect(c.occasions.Christmas).toBe(2)
+    expect(c.total).toBe(3)
+  })
   it('gives zeros for an empty list', () => {
-    expect(tileCounts([], new Set())).toEqual({ favourites: 0, total: 0, meals: { Breakfast: 0, Lunch: 0, Dinner: 0, Dessert: 0, Baking: 0 } })
+    expect(tileCounts([], new Set())).toEqual({ favourites: 0, total: 0, meals: { Breakfast: 0, Lunch: 0, Dinner: 0, Dessert: 0, Baking: 0 }, occasions: { Christmas: 0 } })
   })
 })
 
@@ -287,5 +292,41 @@ describe('mealPlural', () => {
     expect(mealPlural('Dinner')).toBe('dinners')
     expect(mealPlural('Dessert')).toBe('desserts')
     expect(mealPlural('Baking')).toBe('baking')
+  })
+})
+
+describe('occasion pages', () => {
+  const page: PageKind = { kind: 'occasion', occasion: 'Christmas' }
+  it('maps slugs and paths, ignoring case and rejecting unknown ones', () => {
+    expect(occasionPath('Christmas')).toBe('/occasions/christmas')
+    expect(occasionFromSlug('christmas')).toBe('Christmas')
+    expect(occasionFromSlug('CHRISTMAS')).toBe('Christmas')
+    expect(occasionFromSlug('easter')).toBeNull()
+    expect(occasionFromSlug(undefined)).toBeNull()
+    expect(occasionFromQuery('Christmas')).toBe('Christmas')
+    expect(occasionFromQuery('christmas')).toBeNull()
+    expect(occasionFromQuery(null)).toBeNull()
+  })
+  it('offers Meal, Food type, Time and Added by, and parses them from the query', () => {
+    expect(filtersFor(page)).toEqual(['meal', 'food', 'time', 'by'])
+    expect(parseFilters(q('meal=Dessert&food=Pork&time=Around+1+hr&by=Sam&occasion=Christmas&meal2=x'), page, ['Sam'])).toEqual({ meal: 'Dessert', food: 'Pork', time: 'Around 1 hr', by: 'Sam' })
+    expect(parseFilters(q('meal=Supper&food=nope&time=1+hr&by=Nobody'), page, ['Sam'])).toEqual({})
+  })
+  it('shows "time · meals · added-by" rows', () => {
+    expect(rowLine(recipe('a', { meals: ['Dessert', 'Baking'], timeTag: 'Extensive prep', occasions: ['Christmas'] }), 'with-meals')).toBe('1 hr + · Dessert, Baking · Will')
+  })
+  it('names the Christmas page in the back link, with or without a query', () => {
+    const from = (label: unknown, to: unknown) => ({ from: { label, to } })
+    expect(backTargetFromState(from('Christmas', '/occasions/christmas'))).toEqual({ label: 'Christmas', to: '/occasions/christmas' })
+    expect(backTargetFromState(from('Christmas', '/occasions/christmas?meal=Dessert'))).toEqual({ label: 'Christmas', to: '/occasions/christmas?meal=Dessert' })
+    expect(backTargetFromState(from('Christmas', '/everything'))).toEqual(DEFAULT_BACK)
+    expect(backTargetFromState(from('Christmas', '/occasions/easter'))).toEqual(DEFAULT_BACK)
+    expect(backTargetFromState(from('Dinner', '/occasions/christmas'))).toEqual(DEFAULT_BACK)
+    expect(backTargetFromState(from('Christmas', '/occasions/christmas#x'))).toEqual(DEFAULT_BACK)
+  })
+  it('applyFilters combines with the page set (AND)', () => {
+    const list = [recipe('a', { occasions: ['Christmas'], meals: ['Dessert'] }), recipe('b', { occasions: ['Christmas'] }), recipe('c', { meals: ['Dessert'] })]
+    const base = list.filter((r) => r.occasions.includes('Christmas'))
+    expect(applyFilters(base, { meal: 'Dessert' }, '').map((r) => r.id)).toEqual(['a'])
   })
 })

@@ -7,7 +7,7 @@ beforeAll(setupGoogleMock)
 beforeEach(resetDb)
 
 interface Recipe {
-  id: string; title: string; timeTag: string; meals: string[]; foodTypes: string[]; addedBy: string
+  id: string; title: string; timeTag: string; meals: string[]; foodTypes: string[]; occasions: string[]; addedBy: string
   canEdit: boolean; createdAt: string; hasFiles: boolean
   link?: string | null; notes?: string | null
 }
@@ -128,6 +128,7 @@ describe('validation', () => {
     expect(await rowCount('recipes')).toBe(0)
     expect(await rowCount('recipe_meals')).toBe(0)
     expect(await rowCount('recipe_food_types')).toBe(0)
+    expect(await rowCount('recipe_occasions')).toBe(0)
   }
 
   it('title: required, trimmed, max 100', async () => {
@@ -279,6 +280,58 @@ describe('edit and delete', () => {
     expect((await send(cookie, 'GET', `/api/recipes/${r.id}`)).status).toBe(404)
     expect(await rowCount('recipe_meals')).toBe(0)
     expect(await rowCount('recipe_food_types')).toBe(0)
+  })
+})
+
+describe('occasions', () => {
+  it('validation: optional list of known values, no repeats', async () => {
+    const { cookie } = await signIn()
+    for (const bad of ['Christmas', ['Easter'], ['christmas'], ['Christmas', 3], ['Christmas', 'Christmas']]) {
+      const res = await create(cookie, { ...valid, occasions: bad })
+      expect(res.status).toBe(400)
+      expect(((await res.json()) as { error: { fields: Record<string, string> } }).error.fields.occasions).toBeTruthy()
+    }
+    expect(await rowCount('recipes')).toBe(0)
+    expect(await rowCount('recipe_occasions')).toBe(0)
+    expect((await makeRecipe(cookie, { occasions: undefined })).occasions).toEqual([])
+    expect((await makeRecipe(cookie, { occasions: null })).occasions).toEqual([])
+    expect((await makeRecipe(cookie, { occasions: [] })).occasions).toEqual([])
+  })
+
+  it('create, list, read, update (replace) and delete cleanup', async () => {
+    const { cookie } = await signIn()
+    const r = await makeRecipe(cookie, { occasions: ['Christmas'] })
+    expect(r.occasions).toEqual(['Christmas'])
+    expect(await rowCount('recipe_occasions')).toBe(1)
+    expect((await list(cookie))[0].occasions).toEqual(['Christmas'])
+    const detail = (await (await send(cookie, 'GET', `/api/recipes/${r.id}`)).json()) as { recipe: { occasions: string[] } }
+    expect(detail.recipe.occasions).toEqual(['Christmas'])
+
+    // An edit that omits occasions clears them, exactly as it does for food types.
+    expect((await send(cookie, 'PUT', `/api/recipes/${r.id}`, valid)).status).toBe(200)
+    expect(await rowCount('recipe_occasions')).toBe(0)
+    expect((await send(cookie, 'PUT', `/api/recipes/${r.id}`, { ...valid, occasions: ['Christmas'] })).status).toBe(200)
+    expect(await rowCount('recipe_occasions')).toBe(1)
+
+    expect((await send(cookie, 'DELETE', `/api/recipes/${r.id}`)).status).toBe(200)
+    expect(await rowCount('recipe_occasions')).toBe(0)
+  })
+
+  it('filter by occasion, combined with meal, and unknown values rejected', async () => {
+    const { cookie } = await signIn()
+    await makeRecipe(cookie, { title: 'Turkey', meals: ['Dinner'], occasions: ['Christmas'] })
+    await makeRecipe(cookie, { title: 'Mince pies', meals: ['Baking'], occasions: ['Christmas'] })
+    await makeRecipe(cookie, { title: 'Plain', meals: ['Dinner'] })
+    const titles = async (q: string) => (await list(cookie, q)).map((r) => r.title).sort()
+    expect(await titles('?occasion=Christmas')).toEqual(['Mince pies', 'Turkey'])
+    expect(await titles('?occasion=Christmas&meal=Dinner')).toEqual(['Turkey'])
+    expect(await titles('?occasion=Christmas&meal=Breakfast')).toEqual([])
+    expect(await titles('?occasion=')).toHaveLength(3)
+    for (const q of ['occasion=Easter', 'occasion=christmas', 'occasion=Christmas,Easter']) {
+      const res = await send(cookie, 'GET', `/api/recipes?${q}`)
+      expect(res.status, q).toBe(400)
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe('invalid_filter')
+    }
   })
 })
 

@@ -65,6 +65,13 @@ describe('GET /r/:id for a real recipe, signed out', () => {
     for (const hidden of ['Baking', 'Beef', '1 hr', 'og-image.png']) expect(body).not.toContain(hidden)
   })
 
+  it('never shows occasions', async () => {
+    await seed('T')
+    await baseEnv.DB.prepare("INSERT INTO recipe_occasions (recipe_id, occasion) VALUES (?, 'Christmas')").bind(ID).run()
+    const res = await call(`/r/${ID}`)
+    expect(`${headerText(res)}\n${await res.text()}`).not.toContain('Christmas')
+  })
+
   it('builds absolute URLs from the request origin only', async () => {
     await seed()
     const res = await call(`/r/${ID}`, { headers: { host: 'evil.test', 'x-forwarded-host': 'evil.test' } })

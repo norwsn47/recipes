@@ -4,9 +4,12 @@ export const TIME_TAGS = ['Less than 30 mins', 'Around 1 hr', 'Extensive prep'] 
 export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Dessert', 'Baking'] as const
 export const FOOD_TYPES = ['Chicken', 'Fish', 'Pork', 'Beef', 'Lamb', 'Vegetarian'] as const
 
+export const OCCASIONS = ['Christmas'] as const
+
 export type TimeTag = (typeof TIME_TAGS)[number]
 export type Meal = (typeof MEALS)[number]
 export type FoodType = (typeof FOOD_TYPES)[number]
+export type Occasion = (typeof OCCASIONS)[number]
 
 export const MAX_TITLE = 100
 export const MAX_LINK = 2000
@@ -25,6 +28,7 @@ export interface RecipeInput {
   timeTag: TimeTag
   meals: Meal[]
   foodTypes: FoodType[]
+  occasions: Occasion[]
   link: string | null
   notes: string | null
 }
@@ -34,10 +38,12 @@ export type FieldErrors = Record<string, string>
 export const isTimeTag = (v: unknown): v is TimeTag => TIME_TAGS.includes(v as TimeTag)
 export const isMeal = (v: unknown): v is Meal => MEALS.includes(v as Meal)
 export const isFoodType = (v: unknown): v is FoodType => FOOD_TYPES.includes(v as FoodType)
+export const isOccasion = (v: unknown): v is Occasion => OCCASIONS.includes(v as Occasion)
 
 /** Tags in the fixed list's order (stable output regardless of request or row order). */
 export const sortMeals = (meals: readonly string[]): Meal[] => MEALS.filter((m) => meals.includes(m))
 export const sortFoodTypes = (types: readonly string[]): FoodType[] => FOOD_TYPES.filter((t) => types.includes(t))
+export const sortOccasions = (occasions: readonly string[]): Occasion[] => OCCASIONS.filter((o) => occasions.includes(o))
 
 /** Validates one tag list: array, known values, no duplicates. Returns an error message or null. */
 function tagListError(raw: unknown[], known: readonly string[], label: string): string | null {
@@ -236,6 +242,17 @@ export function validateRecipeInput(
     }
   }
 
+  let occasions: Occasion[] = []
+  if (b.occasions !== undefined && b.occasions !== null) {
+    if (!Array.isArray(b.occasions)) {
+      errors.occasions = 'Occasions must be a list.'
+    } else {
+      const bad = tagListError(b.occasions, OCCASIONS, 'Occasions')
+      if (bad) errors.occasions = bad
+      else occasions = sortOccasions(b.occasions as string[])
+    }
+  }
+
   const link = optionalText(b.link, 'link', 'Link', MAX_LINK, errors)
   if (link !== null && !errors.link && !validLink(link)) {
     errors.link = 'Link must be a web address starting with http:// or https://.'
@@ -248,5 +265,5 @@ export function validateRecipeInput(
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors }
-  return { ok: true, value: { title, timeTag, meals, foodTypes, link, notes } }
+  return { ok: true, value: { title, timeTag, meals, foodTypes, occasions, link, notes } }
 }

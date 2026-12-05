@@ -2,7 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { Banner, Button, Input, SectionLabel } from '@design-system/components'
 import { useAuth } from '../auth/AuthContext'
-import { EVERYTHING_PATH, FAVOURITES_PATH, applyFilters, justAdded, mealPath, recentlyViewed, rowLine, tileCounts } from '../lib/grouping'
+import { TileSnowCap, isFestiveSeason } from '../festive'
+import { EVERYTHING_PATH, FAVOURITES_PATH, applyFilters, justAdded, mealPath, occasionPath, recentlyViewed, rowLine, tileCounts } from '../lib/grouping'
 import type { BackState } from '../lib/grouping'
 import { MEALS, listRecipes } from '../lib/recipes'
 import type { RecipeSummary } from '../lib/recipes'
@@ -14,16 +15,22 @@ import { favourites } from './favouritesStore'
 type Result = { key: string; recipes: RecipeSummary[] } | { key: string; failed: true }
 
 const HOME_BACK: BackState = { from: { label: 'All meals', to: '/' } }
+/** Lunch stays a meal everywhere else (form, filters, /meals/lunch); it just has no tile on Home. */
+const HOME_MEALS = MEALS.filter((m) => m !== 'Lunch')
+
 const countText = (n: number) => `${n} ${n === 1 ? 'recipe' : 'recipes'}`
 
 const tileBase = 'flex min-h-22 flex-col justify-between rounded-lg p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const tileQuiet = tileBase + ' bg-muted text-foreground hover:bg-accent hover:text-accent-foreground'
 
-function Tile({ to, name, count, className, children }: { to: string; name: string; count: number; className: string; children?: React.ReactNode }) {
+const tileFestive = tileBase + ' relative pt-[22px] bg-festive text-festive-foreground hover:bg-festive/90'
+
+function Tile({ to, name, count, className, countClassName, snowCap, children }: { to: string; name: string; count: number; className: string; countClassName?: string; snowCap?: boolean; children?: React.ReactNode }) {
   return (
     <Link to={to} className={className}>
+      {snowCap && <TileSnowCap />}
       <span className="flex items-center justify-between gap-2 text-xl font-bold leading-tight">{name}{children}</span>
-      <span className="text-[15px]">{countText(count)}</span>
+      <span className={'text-[15px] ' + (countClassName ?? '')}>{countText(count)}</span>
     </Link>
   )
 }
@@ -59,6 +66,7 @@ export function RecipeList() {
   const recipes = current && 'recipes' in current ? current.recipes : null
   const favouriteIds = new Set(recipes ? recipes.filter((r) => favourites.get(r.id, r.favourite)).map((r) => r.id) : [])
   const counts = recipes ? tileCounts(recipes, favouriteIds) : null
+  const christmas = isFestiveSeason(new Date())
   const results = recipes && searching ? applyFilters(recipes, {}, search) : null
   const viewed = recipes ? recentlyViewed(recipes, 3) : []
   const showViewed = viewed.length > 0
@@ -153,12 +161,18 @@ export function RecipeList() {
                   </svg>
                 </Tile>
               </li>
-              {MEALS.map((m) => (
+              {HOME_MEALS.map((m) => (
                 <li key={m}>
                   <Tile to={mealPath(m)} name={m} count={counts.meals[m]} className={tileQuiet + ' h-full'} />
                 </li>
               ))}
-              <li>
+              {christmas && (
+                <li>
+                  <Tile to={occasionPath('Christmas')} name="Christmas" count={counts.occasions.Christmas} className={tileFestive + ' h-full'} countClassName="text-festive-muted-foreground" snowCap />
+                </li>
+              )}
+              {/* Out of season Everything would be the odd tile, so it spans the full width. */}
+              <li className={christmas ? '' : 'col-span-2'}>
                 <Tile to={EVERYTHING_PATH} name="Everything" count={counts.total} className={tileBase + ' h-full border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground'} />
               </li>
             </ul>
@@ -179,7 +193,7 @@ export function RecipeList() {
 
       <Notice />
 
-      <AddButton />
+      <AddButton festiveRed />
     </section>
   )
 }

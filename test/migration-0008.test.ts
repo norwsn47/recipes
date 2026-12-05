@@ -9,7 +9,7 @@ const m0008 = migrations.find((m) => m.name.startsWith('0008'))!
 
 // Every app table, children before parents, so they can be dropped in this order.
 const DROP_ORDER = [
-  'recipe_views', 'recipe_meals', 'recipe_food_types', 'recipe_files', 'favourites', 'recipes',
+  'recipe_views', 'recipe_occasions', 'recipe_meals', 'recipe_food_types', 'recipe_files', 'favourites', 'recipes',
   'write_rate_limits', 'link_title_rate_limits', 'sessions', 'users',
 ]
 const CHILDREN = ['recipe_files', 'favourites', 'recipe_meals', 'recipe_food_types', 'recipe_views']

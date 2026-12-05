@@ -7,6 +7,7 @@ import { Banner, Button, Dialog, OutbuildMark } from '@design-system/components'
 import { useAuth } from './AuthContext'
 import { SignInScreen } from './SignInScreen'
 import { shellKey } from './shellKey'
+import { Snowfall } from '../festive'
 import { favourites } from '../recipes/favouritesStore'
 
 export const APP_NAME = 'Family Recipes'
@@ -25,11 +26,12 @@ export function AppShell() {
   // On a recipe page the header carries "Keep screen on" instead of the settings gear (owner decision).
   const recipeMatch = useMatch('/recipes/:id')
   const viewingRecipeId = recipeMatch && recipeMatch.params.id !== 'new' ? recipeMatch.params.id : undefined
-  // On the list pages (a meal, Everything, Favourites) "All meals" replaces the app name.
+  // On the list pages (a meal, an occasion, Everything, Favourites) "All meals" replaces the app name.
   const mealMatch = useMatch('/meals/:meal')
+  const occasionMatch = useMatch('/occasions/:occasion')
   const everythingMatch = useMatch('/everything')
   const favouritesMatch = useMatch('/favourites')
-  const onListPage = Boolean(mealMatch || everythingMatch || favouritesMatch)
+  const onListPage = Boolean(mealMatch || occasionMatch || everythingMatch || favouritesMatch)
   // Where the recipe page's back link goes: the list the visitor came from, or All meals.
   const back = backTargetFromState(useLocation().state)
   const showKeepScreenOn = Boolean(viewingRecipeId) && typeof navigator !== 'undefined' && isWakeLockSupported(navigator)
@@ -118,6 +120,7 @@ export function AppShell() {
         </Dialog>
         <Outlet />
       </div>
+      <Snowfall />
       {expired && <SignInScreen overlay appName={APP_NAME} />}
     </>
   )

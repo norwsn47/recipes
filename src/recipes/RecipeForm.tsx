@@ -3,17 +3,18 @@ import type { FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Banner, Button, Field, Input } from '@design-system/components'
 import {
-  ApiError, FILE_ACCEPT, FOOD_TYPES, MAX_FILES, MAX_LINK, MAX_NOTES, MAX_RECIPE_FILE_BYTES, MAX_TITLE, MB, MEALS, TIME_TAGS,
+  ApiError, FILE_ACCEPT, FOOD_TYPES, MAX_FILES, MAX_LINK, MAX_NOTES, MAX_RECIPE_FILE_BYTES, MAX_TITLE, MB, MEALS, OCCASIONS, TIME_TAGS,
   checkFile, createRecipe, fetchLinkTitle, formatBytes, getRecipe, isWebLink, timeLabel, updateRecipe, validateRecipe,
 } from '../lib/recipes'
+import { occasionFromQuery } from '../lib/grouping'
 import { notesVisibleLength, hasVisibleNotes } from '../lib/notes'
 import { nameFromFileName, nameFromUrl } from '../lib/names'
-import type { FieldErrors, FoodType, Meal, RecipeFile, RecipeInput, TimeTag } from '../lib/recipes'
+import type { FieldErrors, FoodType, Meal, Occasion, RecipeFile, RecipeInput, TimeTag } from '../lib/recipes'
 import { BackLink } from './BackLink'
 import { NotesEditor } from './NotesEditor'
 import { FilterChip } from './FilterChip'
 
-const EMPTY: RecipeInput = { title: '', timeTag: '', meals: [], foodTypes: [], link: '', notes: '' }
+const EMPTY: RecipeInput = { title: '', timeTag: '', meals: [], foodTypes: [], occasions: [], link: '', notes: '' }
 
 // Codes whose server message is shown exactly as given.
 const SERVER_MESSAGE_CODES = new Set([
@@ -74,10 +75,12 @@ export function RecipeForm() {
   const navigate = useNavigate()
   const formRef = useRef<HTMLFormElement>(null)
   const [searchParams] = useSearchParams()
-  // Opened from a meal page's + button: that meal starts selected (new recipes only).
+  // Opened from a meal or occasion page's + button: that meal or occasion starts selected (new recipes only).
   const [values, setValues] = useState<RecipeInput>(() => {
+    if (editing) return EMPTY
     const meal = MEALS.find((m) => m === searchParams.get('meal'))
-    return !editing && meal ? { ...EMPTY, meals: [meal] } : EMPTY
+    const occasion = occasionFromQuery(searchParams.get('occasion'))
+    return { ...EMPTY, meals: meal ? [meal] : [], occasions: occasion ? [occasion] : [] }
   })
   const [errors, setErrors] = useState<FieldErrors>({})
   const [banner, setBanner] = useState('')
@@ -114,7 +117,7 @@ export function RecipeForm() {
           setLoad('forbidden')
           return
         }
-        setValues({ title: r.title, timeTag: r.timeTag, meals: r.meals, foodTypes: r.foodTypes, link: r.link ?? '', notes: r.notes ?? '' })
+        setValues({ title: r.title, timeTag: r.timeTag, meals: r.meals, foodTypes: r.foodTypes, occasions: r.occasions, link: r.link ?? '', notes: r.notes ?? '' })
         setExistingFiles(r.files)
         setLoad('ready')
       },
@@ -420,6 +423,20 @@ export function RecipeForm() {
             }
           >
             {f}
+          </FilterChip>
+        ))}
+      </Group>
+
+      <Group legend="Occasion" hint="Optional." error={errors.occasions}>
+        {OCCASIONS.map((o) => (
+          <FilterChip
+            key={o}
+            pressed={values.occasions.includes(o)}
+            onClick={() =>
+              set('occasions', values.occasions.includes(o) ? values.occasions.filter((x) => x !== o) : OCCASIONS.filter((x) => x === o || values.occasions.includes(x as Occasion)))
+            }
+          >
+            {o}
           </FilterChip>
         ))}
       </Group>

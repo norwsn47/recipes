@@ -17,6 +17,7 @@ export default function App() {
             <Route path="recipes/:id" element={<RecipeView />} />
             <Route path="recipes/:id/edit" element={<RecipeForm />} />
             <Route path="meals/:meal" element={<ListPage kind="meal" />} />
+            <Route path="occasions/:occasion" element={<ListPage kind="occasion" />} />
             <Route path="everything" element={<ListPage kind="everything" />} />
             <Route path="favourites" element={<ListPage kind="favourites" />} />
             <Route path="*" element={<RecipeList />} />

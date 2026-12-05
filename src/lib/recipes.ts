@@ -20,6 +20,9 @@ export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Dessert', 'Baking'] as co
 export type Meal = (typeof MEALS)[number]
 export const FOOD_TYPES = ['Chicken', 'Fish', 'Pork', 'Beef', 'Lamb', 'Vegetarian'] as const
 export type FoodType = (typeof FOOD_TYPES)[number]
+/** Optional occasion tags, a fixed list (mirrors worker/recipe-validation.ts). */
+export const OCCASIONS = ['Christmas'] as const
+export type Occasion = (typeof OCCASIONS)[number]
 
 export const MAX_TITLE = 100
 export const MAX_LINK = 2000
@@ -64,6 +67,7 @@ export interface RecipeSummary {
   timeTag: TimeTag
   meals: Meal[]
   foodTypes: FoodType[]
+  occasions: Occasion[]
   /** The author's first name only. */
   addedBy: string
   canEdit: boolean
@@ -87,11 +91,12 @@ export interface RecipeInput {
   timeTag: TimeTag | ''
   meals: Meal[]
   foodTypes: FoodType[]
+  occasions: Occasion[]
   link: string
   notes: string
 }
 
-export type FieldErrors = Partial<Record<'title' | 'timeTag' | 'meals' | 'foodTypes' | 'categories' | 'link' | 'notes' | 'content' | 'body' | 'removeFileIds', string>>
+export type FieldErrors = Partial<Record<'title' | 'timeTag' | 'meals' | 'foodTypes' | 'occasions' | 'categories' | 'link' | 'notes' | 'content' | 'body' | 'removeFileIds', string>>
 
 export class ApiError extends Error {
   constructor(
@@ -124,6 +129,8 @@ export interface ListFilters {
   meal: Meal | null
   /** One food type at a time, or null for all. */
   foodType: FoodType | null
+  /** One occasion at a time, or omitted for all. */
+  occasion?: Occasion | null
   q: string
   favourites?: boolean
 }
@@ -133,6 +140,7 @@ export async function listRecipes(filters: ListFilters, signal?: AbortSignal): P
   if (filters.time) params.set('time', filters.time)
   if (filters.meal) params.set('meal', filters.meal)
   if (filters.foodType) params.set('foodType', filters.foodType)
+  if (filters.occasion) params.set('occasion', filters.occasion)
   if (filters.q.trim()) params.set('q', filters.q.trim())
   if (filters.favourites) params.set('favourites', '1')
   const qs = params.toString()
@@ -178,7 +186,7 @@ export async function getRecipe(id: string, signal?: AbortSignal): Promise<Recip
 }
 
 function body(input: RecipeInput) {
-  return { title: input.title.trim(), timeTag: input.timeTag, meals: input.meals, foodTypes: input.foodTypes, link: input.link.trim(), notes: normaliseEditorNotes(input.notes) }
+  return { title: input.title.trim(), timeTag: input.timeTag, meals: input.meals, foodTypes: input.foodTypes, occasions: input.occasions, link: input.link.trim(), notes: normaliseEditorNotes(input.notes) }
 }
 
 /** JSON when there are no new files; multipart (`recipe` text field plus one `files` part each) when there are. */

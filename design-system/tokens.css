@@ -29,6 +29,10 @@
   --ring: #2d6a4f;
   --highlight: #fca106;
   --highlight-foreground: #1c1b19;
+  --festive: #a01820;
+  --festive-foreground: #ffffff;
+  --festive-muted-foreground: #f8dcdc;
+  --ice: #d6ecf3;
   --chart-1: #2d6a4f;
   --chart-2: #5aa37f;
   --chart-3: #fca106;
@@ -87,6 +91,10 @@
   --color-ring: var(--ring);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-festive: var(--festive);
+  --color-festive-foreground: var(--festive-foreground);
+  --color-festive-muted-foreground: var(--festive-muted-foreground);
+  --color-ice: var(--ice);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

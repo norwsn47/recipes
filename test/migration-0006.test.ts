@@ -1,8 +1,8 @@
 import { env } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
 import type { D1Migration } from '@cloudflare/vitest-pool-workers'
-import { FOOD_TYPES as CLIENT_FOOD_TYPES, MEALS as CLIENT_MEALS, TIME_TAGS as CLIENT_TIME_TAGS } from '../src/lib/recipes'
-import { FOOD_TYPES, MEALS, TIME_TAGS } from '../worker/recipe-validation'
+import { FOOD_TYPES as CLIENT_FOOD_TYPES, MEALS as CLIENT_MEALS, OCCASIONS as CLIENT_OCCASIONS, TIME_TAGS as CLIENT_TIME_TAGS } from '../src/lib/recipes'
+import { FOOD_TYPES, MEALS, OCCASIONS, TIME_TAGS } from '../worker/recipe-validation'
 import { baseEnv, resetDb } from './helpers'
 
 const db = baseEnv.DB
@@ -25,12 +25,14 @@ describe('constants stay in sync', () => {
     expect([...MEALS]).toEqual([...CLIENT_MEALS])
     expect([...FOOD_TYPES]).toEqual([...CLIENT_FOOD_TYPES])
     expect([...TIME_TAGS]).toEqual([...CLIENT_TIME_TAGS])
+    expect([...OCCASIONS]).toEqual([...CLIENT_OCCASIONS])
   })
   it('database CHECK constraints list exactly the same values', async () => {
     const sqlOf = async (t: string) => (await db.prepare('SELECT sql FROM sqlite_master WHERE name = ?').bind(t).first<{ sql: string }>())!.sql
     const quoted = (sql: string) => [...sql.matchAll(/'([^']+)'/g)].map((m) => m[1])
     expect(quoted(await sqlOf('recipe_meals'))).toEqual([...MEALS])
     expect(quoted(await sqlOf('recipe_food_types'))).toEqual([...FOOD_TYPES])
+    expect(quoted(await sqlOf('recipe_occasions'))).toEqual([...OCCASIONS])
   })
 })
 
