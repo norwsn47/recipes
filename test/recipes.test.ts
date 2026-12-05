@@ -343,22 +343,22 @@ describe('filter and search', () => {
 })
 
 describe('per-user recipe cap', () => {
-  it('refuses the 51st recipe with the exact message; edit still works; delete frees a slot', async () => {
+  it('refuses the 501st recipe with the exact message; edit still works; delete frees a slot', async () => {
     const { cookie } = await signIn()
     const a = await signIn({ sub: 'other', email: 'o@example.com' })
     const now = Date.now()
     const userId = (await baseEnv.DB.prepare('SELECT id FROM users WHERE google_sub = ?').bind('google-sub-1').first<{ id: string }>())!.id
-    // Seed 50 directly (the rate limit would otherwise get in the way).
-    await baseEnv.DB.batch(Array.from({ length: 50 }, (_, i) =>
+    // Seed 500 directly (the rate limit would otherwise get in the way).
+    await baseEnv.DB.batch(Array.from({ length: 500 }, (_, i) =>
       baseEnv.DB.prepare(
         "INSERT INTO recipes (id, user_id, title, time_tag, notes, created_at, updated_at) VALUES (?, ?, ?, 'Around 1 hr', 'n', ?, ?)",
       ).bind(`seed-${i}`, userId, `Seed ${i}`, now + i, now + i)))
     const res = await create(cookie, valid)
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({
-      error: { code: 'recipe_limit_reached', message: 'You have reached the limit of 50 recipes. Delete one to add another.' },
+      error: { code: 'recipe_limit_reached', message: 'You have reached the limit of 500 recipes. Delete one to add another.' },
     })
-    expect(await rowCount('recipes')).toBe(50)
+    expect(await rowCount('recipes')).toBe(500)
     expect(await rowCount('recipe_meals')).toBe(0)
     // Another user is not affected.
     expect((await create(a.cookie, valid)).status).toBe(201)
@@ -370,7 +370,7 @@ describe('per-user recipe cap', () => {
     expect((await create(cookie, valid)).status).toBe(201)
   })
 
-  it('honours MAX_USER_RECIPES and puts the number in the message; junk falls back to 50', async () => {
+  it('honours MAX_USER_RECIPES and puts the number in the message; junk falls back to 500', async () => {
     const { cookie } = await signIn()
     const env3 = withEnv({ MAX_USER_RECIPES: '2' })
     expect((await create(cookie, valid, env3)).status).toBe(201)

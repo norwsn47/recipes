@@ -19,7 +19,7 @@
     "GOOGLE_CLIENT_ID": "902211231954-phqg0e9vin17mb7ippb1niegclf8g812.apps.googleusercontent.com"
     // "MAX_TOTAL_STORAGE_BYTES": "5368709120",
     // "MAX_USER_STORAGE_BYTES": "104857600",
-    // "MAX_USER_RECIPES": "50",
+    // "MAX_USER_RECIPES": "500",
     // "WRITE_RATE_PER_MINUTE": "20",
     // "LINK_TITLE_RATE_PER_MINUTE": "10"
   },
