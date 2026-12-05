@@ -1,7 +1,7 @@
 import { json } from './http'
 import type { AppEnv } from './http'
 
-export const DEFAULT_MAX_USER_RECIPES = 50
+export const DEFAULT_MAX_USER_RECIPES = 500
 export const DEFAULT_WRITE_RATE_PER_MINUTE = 20
 const RATE_WINDOW_MS = 60_000
 

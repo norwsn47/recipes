@@ -14,7 +14,7 @@ import type { FoodType, Meal, RecipeInput, TimeTag } from './recipe-validation'
 import type { SessionUser } from './session'
 
 const MAX_SEARCH_LENGTH = 100
-const MAX_LIST_ROWS = 1000 // sanity ceiling; the real ceiling is users x 50 recipes
+const MAX_LIST_ROWS = 1000 // sanity ceiling; each user may have up to 500 recipes
 
 interface RecipeRow {
   id: string

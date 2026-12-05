@@ -1,9 +1,12 @@
 # CHANGELOG.md
-Last updated: 28 November 2026
+Last updated: 5 December 2026
 > A record of decisions, reversals and notable behaviour changes, newest first. Git history is the full record of everything else, so most changes need no entry here.
 > Whenever you add an entry, update the "Last updated:" date above.
 
 ---
+
+## 5 December 2026 - Recipe limit raised to 500 per person
+- Decision (owner): the per-user recipe cap goes from 50 to 500 (in-code default; `MAX_USER_RECIPES` can still override it). File storage stays capped at 100 MB per user and 5 GB overall. Note: the recipe list returns at most 1,000 rows in total (`MAX_LIST_ROWS`), so past that the oldest recipes would drop off lists.
 
 ## 28 November 2026 - Share preview shows the title only
 - Decision (owner): `/r/:id` link previews drop the image and the "meals · food types · time · Family Recipes" description, and the query reads only the title. Chat apps now show the recipe name in bold and the web address. `public/og-image.png` and `npm run og-image` stay in place, unused, in case the image comes back.
