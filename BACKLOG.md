@@ -1,16 +1,19 @@
 # BACKLOG.md
-Last updated: 5 December 2026
+Last updated: 19 December 2026
 
 > A to-do list, so nothing gets forgotten. Open items only.
 > - **Removing:** whoever finishes an item deletes its line in the same commit as the change (the project-manager for large changes, the main session for small ones). Add a `CHANGELOG.md` note only if it was a decision or a reversal.
 > - **Adding:** only something you would actually do - a real bug, a feature idea you asked for, or a manual step you owe. You ask; the project-manager adds genuine follow-ups from a large change; Critical/High review and audit findings are added. Lower findings stay in the chat report until you triage them. Non-blocking review notes are never logged.
 > - **Accepted or won't-fix:** never a to-do. One line in "Known and accepted" below, or a code comment where the issue sits in one place. Reviews and audits read that section and do not re-raise it.
 > - **Entries are one to three lines:** what needs doing, not the history. Nothing here is actioned without explicit instruction.
-> - **IDs are stable and never reused**, even after an item is deleted, so gaps are expected. Next free ID: **#39**.
+> - **IDs are stable and never reused**, even after an item is deleted, so gaps are expected. Next free ID: **#40**.
 
 ---
 
 ## To do
+
+### 39. Set the OWNER_EMAIL secret on the Worker
+Manual step for you: `npx wrangler secret put OWNER_EMAIL` with your Google address (never commit it; the repo is public). Until it is set, nobody can edit others' recipes. Then check Edit and Delete show on someone else's recipe.
 
 ### 33. Lazy-load the notes editor
 Tiptap added about 131 kB gzip to the entry chunk (80 to 211 kB). Load NotesEditor and NotesView with React.lazy and Suspense so sign-in and list pages stay light.

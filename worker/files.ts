@@ -108,10 +108,12 @@ export interface Remaining { count: number; bytes: number }
  * Validates the new files for one write, in this order: count, then each file in turn (size, then
  * content), then the recipe total, then the per-user and global caps. Reads only the first 64
  * bytes of each file. Returns the prepared files or the refusing Response. Nothing is stored here.
- * removedBytes (files being removed by the same edit) is credited against the user and global usage.
+ * removedBytes (files being removed by the same edit) is credited against the global usage, and
+ * removedOwnBytes (the part of those uploaded by this user) against the user's usage.
  */
 export async function checkFiles(
   env: AppEnv, userId: string, recipeId: string, files: File[], remaining: Remaining, removedBytes: number,
+  removedOwnBytes = removedBytes,
 ): Promise<{ ok: true; incoming: IncomingFile[] } | { ok: false; response: Response }> {
   const refuse = (response: Response) => ({ ok: false as const, response })
   if (files.length === 0) return { ok: true, incoming: [] }
@@ -136,7 +138,7 @@ export async function checkFiles(
     `SELECT (SELECT COALESCE(SUM(size), 0) FROM recipe_files WHERE user_id = ?1) AS mine,
             (SELECT COALESCE(SUM(size), 0) FROM recipe_files) AS total`,
   ).bind(userId).first<{ mine: number; total: number }>()
-  const mine = (usage?.mine ?? 0) - removedBytes + addBytes
+  const mine = (usage?.mine ?? 0) - removedOwnBytes + addBytes
   const total = (usage?.total ?? 0) - removedBytes + addBytes
   const userCap = maxUserStorageBytes(env)
   if (mine > userCap) return refuse(errorResponse(409, 'user_storage_limit_reached', userStorageMessage(userCap)))
@@ -148,9 +150,12 @@ export async function checkFiles(
  * INSERT for one new file. The caps are re-checked inside the statement itself: if any would be
  * broken the size becomes NULL, the NOT NULL constraint fails and D1 rolls the whole batch back
  * (so the recipe change is undone too). This makes the limits race-proof, not just pre-checked.
- * Inserts only if the recipe exists and belongs to the user.
+ * Inserts only if the recipe exists and its author is authorId. userId is the uploader: the file
+ * and its quota are attributed to them (the site owner may upload to someone else's recipe).
  */
-export const fileInsert = (env: AppEnv, recipeId: string, userId: string, now: number, f: IncomingFile) =>
+export const fileInsert = (
+  env: AppEnv, recipeId: string, userId: string, authorId: string, now: number, f: IncomingFile,
+) =>
   env.DB.prepare(
     `INSERT INTO recipe_files (id, recipe_id, user_id, r2_key, original_name, content_type, size, created_at)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6,
@@ -160,10 +165,10 @@ export const fileInsert = (env: AppEnv, recipeId: string, userId: string, now: n
              AND (SELECT COALESCE(SUM(size), 0) FROM recipe_files) + ?7 <= ?12
             THEN ?7 END,
        ?8
-     WHERE EXISTS (SELECT 1 FROM recipes WHERE id = ?2 AND user_id = ?3)`,
+     WHERE EXISTS (SELECT 1 FROM recipes WHERE id = ?2 AND user_id = ?13)`,
   ).bind(
     f.fileId, recipeId, userId, f.key, f.name, f.contentType, f.size, now,
-    MAX_FILES_PER_RECIPE, MAX_RECIPE_FILE_BYTES, maxUserStorageBytes(env), maxTotalStorageBytes(env),
+    MAX_FILES_PER_RECIPE, MAX_RECIPE_FILE_BYTES, maxUserStorageBytes(env), maxTotalStorageBytes(env), authorId,
   )
 
 /** True only for the deliberate NOT NULL failure in fileInsert (a file cap broke mid-save). */

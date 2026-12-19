@@ -14,6 +14,8 @@ export interface AppEnv {
   WRITE_RATE_PER_MINUTE?: string
   /** Per-user link-title lookups per minute (default 10). Optional; parsed defensively. */
   LINK_TITLE_RATE_PER_MINUTE?: string
+  /** Site owner's email (Cloudflare secret, never in wrangler.jsonc). That user can edit and delete any recipe. Unset or empty means nobody is owner. */
+  OWNER_EMAIL?: string
 }
 
 export const json = (body: unknown, status = 200, headers?: HeadersInit): Response => {

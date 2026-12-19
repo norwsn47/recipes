@@ -105,3 +105,14 @@ export async function deleteSession(env: AppEnv, request: Request): Promise<void
   if (!token) return
   await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(await hashToken(token)).run()
 }
+
+/**
+ * True only when OWNER_EMAIL is set to a non-empty value and equals the signed-in user's email
+ * (trimmed, case-insensitive, whole-address match). The user's email comes from the users row,
+ * which sign-in refreshes from the Google token (email_verified must be true there).
+ */
+export function isSiteOwner(env: AppEnv, user: SessionUser): boolean {
+  const owner = env.OWNER_EMAIL?.trim().toLowerCase()
+  if (!owner) return false
+  return user.email.trim().toLowerCase() === owner
+}
