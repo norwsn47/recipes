@@ -12,6 +12,7 @@ import {
   sortOccasions, validateRecipeInput,
 } from './recipe-validation'
 import type { FoodType, Meal, Occasion, RecipeInput, TimeTag } from './recipe-validation'
+import { isSiteOwner } from './session'
 import type { SessionUser } from './session'
 
 const MAX_SEARCH_LENGTH = 100
@@ -49,7 +50,7 @@ const SELECT_RECIPE = `
 /** Same rule as firstName in src/lib/format.ts: the first word, or the whole name if there is none. */
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] || name
 
-function summary(row: RecipeRow, user: SessionUser) {
+function summary(row: RecipeRow, user: SessionUser, owner: boolean) {
   return {
     id: row.id,
     title: row.title,
@@ -58,7 +59,7 @@ function summary(row: RecipeRow, user: SessionUser) {
     foodTypes: sortFoodTypes((row.food_types ?? '').split(',')),
     occasions: sortOccasions((row.occasions ?? '').split(',')),
     addedBy: firstName(row.added_by), // first name only; the full name and owner id never leave the server
-    canEdit: row.user_id === user.id,
+    canEdit: row.user_id === user.id || owner, // the author, or the site owner
     createdAt: new Date(row.created_at).toISOString(),
     link: row.link,
     hasFiles: row.has_files === 1,
@@ -75,8 +76,8 @@ const fileView = (recipeId: string, f: FileRow) => ({
   url: `/api/recipes/${recipeId}/files/${f.id}`,
 })
 
-const detail = (row: RecipeRow, user: SessionUser, files: FileRow[]) => ({
-  ...summary(row, user),
+const detail = (row: RecipeRow, user: SessionUser, owner: boolean, files: FileRow[]) => ({
+  ...summary(row, user, owner),
   notes: row.notes,
   files: files.map((f) => fileView(row.id, f)),
 })
@@ -177,7 +178,7 @@ async function loadFiles(env: AppEnv, recipeId: string): Promise<FileRow[]> {
 /** The recipe as the client sees it (with its files), or null if it is gone. */
 async function recipeView(env: AppEnv, user: SessionUser, id: string) {
   const [row, files] = await Promise.all([fetchRecipe(env, user.id, id), loadFiles(env, id)])
-  return row ? detail(row, user, files) : null
+  return row ? detail(row, user, isSiteOwner(env, user), files) : null
 }
 
 /** GET /api/recipes?time=&meal=&foodType=&occasion=&q=&favourites=1 */
@@ -228,7 +229,7 @@ export async function listRecipes(request: Request, env: AppEnv, user: SessionUs
   // Title search is done here, not with SQL LIKE: SQLite LIKE only folds ASCII case, and a plain
   // substring test needs no wildcard escaping, so "%" and "_" in q are ordinary characters.
   const rows = q ? results.filter((r) => r.title.toLowerCase().includes(q)) : results
-  return json({ recipes: rows.map((r) => summary(r, user)) })
+  return json({ recipes: rows.map((r) => summary(r, user, isSiteOwner(env, user))) })
 }
 
 export async function getRecipe(env: AppEnv, user: SessionUser, id: string): Promise<Response> {
@@ -320,7 +321,7 @@ export async function createRecipe(request: Request, env: AppEnv, user: SessionU
       ...mealInserts(env, id, input.meals),
       ...foodTypeInserts(env, id, input.foodTypes),
       ...occasionInserts(env, id, input.occasions),
-      ...incoming.map((f) => fileInsert(env, id, user.id, now, f)),
+      ...incoming.map((f) => fileInsert(env, id, user.id, user.id, now, f)),
     ])
   } catch (err) {
     await deleteObjects(env, keys, 'create failed')
@@ -337,13 +338,15 @@ export async function createRecipe(request: Request, env: AppEnv, user: SessionU
   return json({ recipe }, 201)
 }
 
-/** Existence first (404), then ownership (403). */
+/** Existence first (404), then authorship or site owner (403). Writes pin to row.user_id, the author. */
 async function loadOwned(
   env: AppEnv, user: SessionUser, id: string,
 ): Promise<{ row: RecipeRow } | Response> {
   const row = await fetchRecipe(env, user.id, id)
   if (!row) return errorResponse(404, 'not_found', 'Recipe not found')
-  if (row.user_id !== user.id) return errorResponse(403, 'forbidden', 'You can only change recipes you added.')
+  if (row.user_id !== user.id && !isSiteOwner(env, user)) {
+    return errorResponse(403, 'forbidden', 'You can only change recipes you added.')
+  }
   return { row }
 }
 
@@ -368,6 +371,7 @@ export async function updateRecipe(
   if (!(await takeWriteToken(env, user.id))) return rateLimitedResponse()
   const owned = await loadOwned(env, user, id)
   if (owned instanceof Response) return owned
+  const authorId = owned.row.user_id
   const parsed = await readRequest(request)
   if (parsed instanceof Response) return parsed
 
@@ -378,13 +382,14 @@ export async function updateRecipe(
   const kept = existing.filter((f) => !removeIds.has(f.id))
   const remaining = { count: kept.length, bytes: kept.reduce((n, f) => n + f.size, 0) }
   const removedBytes = removing.reduce((n, f) => n + f.size, 0)
+  const removedOwnBytes = removing.filter((f) => f.user_id === user.id).reduce((n, f) => n + f.size, 0)
 
   // Content rule counts the files left AFTER this edit (kept + new).
   const v = validateRecipeInput(parsed.body, remaining.count + parsed.files.length)
   if (!v.ok) return validationError(v.errors)
   const input = v.value
 
-  const checked = await checkFiles(env, user.id, id, parsed.files, remaining, removedBytes)
+  const checked = await checkFiles(env, user.id, id, parsed.files, remaining, removedBytes, removedOwnBytes)
   if (!checked.ok) return checked.response
   const { incoming } = checked
   const stored = await storeFiles(env, incoming)
@@ -398,22 +403,26 @@ export async function updateRecipe(
       env.DB.prepare(
         `UPDATE recipes SET title = ?, time_tag = ?, link = ?, notes = ?, updated_at = ?
          WHERE id = ? AND user_id = ?`,
-      ).bind(input.title, input.timeTag, input.link, input.notes, now, id, user.id),
-      env.DB.prepare('DELETE FROM recipe_meals WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, user.id),
-      env.DB.prepare('DELETE FROM recipe_food_types WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, user.id),
-      env.DB.prepare('DELETE FROM recipe_occasions WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, user.id),
+      ).bind(input.title, input.timeTag, input.link, input.notes, now, id, authorId),
+      env.DB.prepare('DELETE FROM recipe_meals WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, authorId),
+      env.DB.prepare('DELETE FROM recipe_food_types WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, authorId),
+      env.DB.prepare('DELETE FROM recipe_occasions WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, authorId),
       ...mealInserts(env, id, input.meals),
       ...foodTypeInserts(env, id, input.foodTypes),
       ...occasionInserts(env, id, input.occasions),
       // Removals come before inserts so the freed bytes count for the new files' cap checks.
       ...removing.map((f) =>
-        env.DB.prepare('DELETE FROM recipe_files WHERE id = ?1 AND recipe_id = ?2 AND user_id = ?3').bind(f.id, id, user.id)),
-      ...incoming.map((f: IncomingFile) => fileInsert(env, id, user.id, now, f)),
+        // Keyed on the recipe (guarded by its author), not the uploader, so the author and the
+        // owner can each remove files the other added.
+        env.DB.prepare(
+          'DELETE FROM recipe_files WHERE id = ?1 AND recipe_id = ?2 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?2 AND user_id = ?3)',
+        ).bind(f.id, id, authorId)),
+      ...incoming.map((f: IncomingFile) => fileInsert(env, id, user.id, authorId, now, f)),
     ])
   } catch (err) {
     await deleteObjects(env, newKeys, 'edit failed')
     if (!isFileCapError(err)) throw err
-    const again = await checkFiles(env, user.id, id, parsed.files, remaining, removedBytes)
+    const again = await checkFiles(env, user.id, id, parsed.files, remaining, removedBytes, removedOwnBytes)
     return again.ok ? FILES_CHANGED() : again.response
   }
   if (updated.meta.changes === 0) {
@@ -433,7 +442,7 @@ export async function deleteRecipe(env: AppEnv, user: SessionUser, id: string): 
   if (owned instanceof Response) return owned
   // Keys are read before the row goes (the file rows cascade away with it).
   const keys = (await loadFiles(env, id)).map((f) => f.r2_key)
-  const res = await env.DB.prepare('DELETE FROM recipes WHERE id = ? AND user_id = ?').bind(id, user.id).run()
+  const res = await env.DB.prepare('DELETE FROM recipes WHERE id = ? AND user_id = ?').bind(id, owned.row.user_id).run()
   // Record first, files second. If R2 fails the user still sees success and the failure is logged.
   if (res.meta.changes > 0) await deleteObjects(env, keys, 'recipe deleted')
   return json({ ok: true })

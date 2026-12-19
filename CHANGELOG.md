@@ -1,9 +1,12 @@
 # CHANGELOG.md
-Last updated: 5 December 2026
+Last updated: 19 December 2026
 > A record of decisions, reversals and notable behaviour changes, newest first. Git history is the full record of everything else, so most changes need no entry here.
 > Whenever you add an entry, update the "Last updated:" date above.
 
 ---
+
+## 19 December 2026 - Site owner can edit and delete any recipe
+- Reversal (owner): the "no admin role" rule gets one exception. The account whose verified Google email matches the `OWNER_EMAIL` Worker secret can edit and delete every recipe; everyone else still changes only their own. The address is a Cloudflare secret, not in the public repo; with it unset nobody has the override. The author and "Added by" stay unchanged, and files the owner uploads count against the owner's storage.
 
 ## 5 December 2026 - Recipe limit raised to 500 per person
 - Decision (owner): the per-user recipe cap goes from 50 to 500 (in-code default; `MAX_USER_RECIPES` can still override it). File storage stays capped at 100 MB per user and 5 GB overall. Note: the recipe list returns at most 1,000 rows in total (`MAX_LIST_ROWS`), so past that the oldest recipes would drop off lists.
