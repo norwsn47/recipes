@@ -12,9 +12,6 @@ Last updated: 19 December 2026
 
 ## To do
 
-### 39. Set the OWNER_EMAIL secret on the Worker
-Manual step for you: `npx wrangler secret put OWNER_EMAIL` with your Google address (never commit it; the repo is public). Until it is set, nobody can edit others' recipes. Then check Edit and Delete show on someone else's recipe.
-
 ### 33. Lazy-load the notes editor
 Tiptap added about 131 kB gzip to the entry chunk (80 to 211 kB). Load NotesEditor and NotesView with React.lazy and Suspense so sign-in and list pages stay light.
 
