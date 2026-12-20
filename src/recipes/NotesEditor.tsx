@@ -3,6 +3,7 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import type { Editor } from '@tiptap/react'
 import { legacyPlainToHtml, normaliseEditorNotes } from '../lib/notes'
 import { notesExtensions } from '../lib/notesExtensions'
+import { looksLikeMarkdown, markdownToNotesHtml } from '../lib/markdownPaste'
 
 interface Props {
   /** Stored notes (rich text or legacy plain text). Read once, when the editor opens. */
@@ -96,7 +97,8 @@ export function NotesEditor({ initial, onChange, autoFocus, id, 'aria-describedb
   const onChangeRef = useRef(onChange)
   useEffect(() => { onChangeRef.current = onChange })
 
-  const editor = useEditor({
+  // Annotated because handlePaste refers back to the editor.
+  const editor: Editor = useEditor({
     extensions: notesExtensions,
     // Legacy plain text is converted for editing. Nothing is sent back until the person edits.
     content: legacyPlainToHtml(initial),
@@ -106,6 +108,13 @@ export function NotesEditor({ initial, onChange, autoFocus, id, 'aria-describedb
     // The default style tag would be blocked by our CSP; the unlayered .notes-doc rules in index.css (after Tailwind, so they beat preflight) replace it.
     injectCSS: false,
     editorProps: {
+      // Plain text that looks like markdown (Claude's copy button) becomes real bold and lists. Anything else pastes as usual.
+      handlePaste: (_view, event): boolean => {
+        const data = event.clipboardData
+        const text = data?.getData('text/plain') ?? ''
+        if (!data || text === '' || data.getData('text/html') !== '' || !looksLikeMarkdown(text)) return false
+        return editor.commands.insertContent(markdownToNotesHtml(text), { parseOptions: { preserveWhitespace: 'full' } })
+      },
       attributes: { ...(id ? { id } : {}), 'aria-label': 'Notes', 'aria-multiline': 'true', class: 'notes-doc min-h-40 px-3 py-2 outline-none' },
     },
     onUpdate: ({ editor: e }) => onChangeRef.current(normaliseEditorNotes(e.getHTML())),

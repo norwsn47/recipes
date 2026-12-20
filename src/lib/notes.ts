@@ -12,7 +12,7 @@ export const isHtmlNotes = (notes: string): boolean => /^<(?:p|ul|ol)>/.test(not
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', nbsp: ' ', quot: '"', '#39': "'" }
 
-const escapeText = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+export const escapeText = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /**
  * The notes' visible text: plain text as it is (trimmed), or for rich text the text with tags removed and
