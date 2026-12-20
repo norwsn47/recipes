@@ -13,6 +13,7 @@ import type { FieldErrors, FoodType, Meal, Occasion, RecipeFile, RecipeInput, Ti
 import { BackLink } from './BackLink'
 import { NotesEditor } from './NotesEditor'
 import { FilterChip } from './FilterChip'
+import { ClaudePromptBox } from './ClaudePromptBox'
 
 const EMPTY: RecipeInput = { title: '', timeTag: '', meals: [], foodTypes: [], occasions: [], link: '', notes: '' }
 
@@ -339,6 +340,7 @@ export function RecipeForm() {
         <button type="button" className={textButtonClass} onClick={() => { setNotesOpen(true); setFocusTarget('notes'); setStep('form') }}>
           or just add notes
         </button>
+        <ClaudePromptBox />
         {picker}
       </form>
     )

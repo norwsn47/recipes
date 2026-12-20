@@ -1,9 +1,13 @@
 # CHANGELOG.md
-Last updated: 19 December 2026
+Last updated: 20 December 2026
 > A record of decisions, reversals and notable behaviour changes, newest first. Git history is the full record of everything else, so most changes need no entry here.
 > Whenever you add an entry, update the "Last updated:" date above.
 
 ---
+
+## 20 December 2026 - Copy Claude prompt and markdown paste in Notes
+- Behaviour change (owner): the "Add a recipe" choices screen has a "Copy Claude prompt" button (the prompt itself is never shown; text in `src/lib/claudePrompt.ts`). People paste it into Claude with a photo or link to get simple notes in the app's format.
+- Behaviour change (owner): pasting plain-text markdown into Notes (Claude's copy button) becomes real bold, bullets and numbered lists. Headings become bold lines and sub-bullets are flattened. Pastes that carry HTML, and plain text that is not markdown, paste as before.
 
 ## 19 December 2026 - Site owner can edit and delete any recipe
 - Reversal (owner): the "no admin role" rule gets one exception. The account whose verified Google email matches the `OWNER_EMAIL` Worker secret can edit and delete every recipe; everyone else still changes only their own. The address is a Cloudflare secret, not in the public repo; with it unset nobody has the override. The author and "Added by" stay unchanged, and files the owner uploads count against the owner's storage.
