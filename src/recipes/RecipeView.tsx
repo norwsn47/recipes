@@ -107,6 +107,9 @@ export function RecipeView() {
         ))}
         <p className="text-sm text-muted-foreground">{r.addedBy} · {shortDate(r.createdAt)}</p>
       </div>
+      {r.lastEditedBy && r.lastEditedAt && (
+        <p className="-mt-3 text-sm text-muted-foreground">Last edited by {r.lastEditedBy}, {shortDate(r.lastEditedAt)}</p>
+      )}
 
       {r.link && (
         <div className="space-y-1.5">
@@ -141,7 +144,7 @@ export function RecipeView() {
           >
             Edit recipe
           </Link>
-          <OverflowMenu actions={[{ label: 'Delete recipe', onSelect: () => setConfirming(true) }]} />
+          {r.canDelete && <OverflowMenu actions={[{ label: 'Delete recipe', onSelect: () => setConfirming(true) }]} />}
         </div>
       )}
 

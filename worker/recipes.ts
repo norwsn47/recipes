@@ -59,7 +59,8 @@ function summary(row: RecipeRow, user: SessionUser, owner: boolean) {
     foodTypes: sortFoodTypes((row.food_types ?? '').split(',')),
     occasions: sortOccasions((row.occasions ?? '').split(',')),
     addedBy: firstName(row.added_by), // first name only; the full name and owner id never leave the server
-    canEdit: row.user_id === user.id || owner, // the author, or the site owner
+    canEdit: true, // any signed-in user may edit an existing recipe
+    canDelete: row.user_id === user.id || owner, // the author, or the site owner
     createdAt: new Date(row.created_at).toISOString(),
     link: row.link,
     hasFiles: row.has_files === 1,
@@ -68,18 +69,20 @@ function summary(row: RecipeRow, user: SessionUser, owner: boolean) {
   }
 }
 
-const fileView = (recipeId: string, f: FileRow) => ({
+/** canRemove: the uploader, the recipe's author or the site owner. Uploader ids are never sent. */
+const fileView = (row: RecipeRow, user: SessionUser, owner: boolean, f: FileRow) => ({
   id: f.id,
   name: f.original_name,
   contentType: f.content_type,
   size: f.size,
-  url: `/api/recipes/${recipeId}/files/${f.id}`,
+  url: `/api/recipes/${row.id}/files/${f.id}`,
+  canRemove: f.user_id === user.id || row.user_id === user.id || owner,
 })
 
 const detail = (row: RecipeRow, user: SessionUser, owner: boolean, files: FileRow[]) => ({
   ...summary(row, user, owner),
   notes: row.notes,
-  files: files.map((f) => fileView(row.id, f)),
+  files: files.map((f) => fileView(row, user, owner, f)),
 })
 
 const validationError = (errors: Record<string, string>): Response =>
@@ -177,8 +180,20 @@ async function loadFiles(env: AppEnv, recipeId: string): Promise<FileRow[]> {
 
 /** The recipe as the client sees it (with its files), or null if it is gone. */
 async function recipeView(env: AppEnv, user: SessionUser, id: string) {
-  const [row, files] = await Promise.all([fetchRecipe(env, user.id, id), loadFiles(env, id)])
-  return row ? detail(row, user, isSiteOwner(env, user), files) : null
+  const [row, files, edited] = await Promise.all([fetchRecipe(env, user.id, id), loadFiles(env, id), loadLastEdit(env, id)])
+  return row ? { ...detail(row, user, isSiteOwner(env, user), files), ...edited } : null
+}
+
+/**
+ * "Last edited by" for the single-recipe responses only (list endpoints stay join-free). The editor's
+ * first name and the recipe's updated_at, or nulls when never edited or the editor's account is gone
+ * (the inner join finds no user, and the column is also SET NULL on delete). Never an id or email.
+ */
+async function loadLastEdit(env: AppEnv, id: string): Promise<{ lastEditedBy: string | null; lastEditedAt: string | null }> {
+  const row = await env.DB.prepare(
+    'SELECT u.name AS name, r.updated_at AS updated_at FROM recipes r JOIN users u ON u.id = r.last_edited_by WHERE r.id = ?',
+  ).bind(id).first<{ name: string; updated_at: number }>()
+  return row ? { lastEditedBy: firstName(row.name), lastEditedAt: new Date(row.updated_at).toISOString() } : { lastEditedBy: null, lastEditedAt: null }
 }
 
 /** GET /api/recipes?time=&meal=&foodType=&occasion=&q=&favourites=1 */
@@ -338,20 +353,33 @@ export async function createRecipe(request: Request, env: AppEnv, user: SessionU
   return json({ recipe }, 201)
 }
 
-/** Existence first (404), then authorship or site owner (403). Writes pin to row.user_id, the author. */
-async function loadOwned(
+/** Existence only (404): any signed-in user may edit. Writes still pin to row.user_id, the author. */
+async function loadForEdit(
   env: AppEnv, user: SessionUser, id: string,
 ): Promise<{ row: RecipeRow } | Response> {
   const row = await fetchRecipe(env, user.id, id)
   if (!row) return errorResponse(404, 'not_found', 'Recipe not found')
-  if (row.user_id !== user.id && !isSiteOwner(env, user)) {
-    return errorResponse(403, 'forbidden', 'You can only change recipes you added.')
-  }
   return { row }
 }
 
-/** removeFileIds (optional array of file ids of this recipe) -> the rows to remove, or a Response. */
-function resolveRemovals(body: unknown, existing: FileRow[]): FileRow[] | Response {
+/** Existence first (404), then authorship or site owner (403). Deleting stays with them alone. */
+async function loadForDelete(
+  env: AppEnv, user: SessionUser, id: string,
+): Promise<{ row: RecipeRow } | Response> {
+  const loaded = await loadForEdit(env, user, id)
+  if (loaded instanceof Response) return loaded
+  if (loaded.row.user_id !== user.id && !isSiteOwner(env, user)) {
+    return errorResponse(403, 'forbidden', 'You can only delete recipes you added.')
+  }
+  return loaded
+}
+
+/**
+ * removeFileIds (optional array of file ids of this recipe) -> the rows to remove, or a Response.
+ * canRemoveAny (the author or site owner) may remove any file; anyone else only files they uploaded,
+ * and one foreign file refuses the whole request.
+ */
+function resolveRemovals(body: unknown, existing: FileRow[], userId: string, canRemoveAny: boolean): FileRow[] | Response {
   const raw = typeof body === 'object' && body !== null ? (body as Record<string, unknown>).removeFileIds : undefined
   if (raw === undefined || raw === null) return []
   if (!Array.isArray(raw) || raw.length > MAX_FILES_PER_RECIPE || !raw.every((x) => typeof x === 'string')) {
@@ -362,6 +390,9 @@ function resolveRemovals(body: unknown, existing: FileRow[]): FileRow[] | Respon
   if (removing.length !== ids.size) {
     return validationError({ removeFileIds: 'One of the files to remove is not part of this recipe.' })
   }
+  if (!canRemoveAny && removing.some((f) => f.user_id !== userId)) {
+    return errorResponse(403, 'forbidden', 'You can only remove files you added.')
+  }
   return removing
 }
 
@@ -369,14 +400,14 @@ export async function updateRecipe(
   request: Request, env: AppEnv, user: SessionUser, id: string,
 ): Promise<Response> {
   if (!(await takeWriteToken(env, user.id))) return rateLimitedResponse()
-  const owned = await loadOwned(env, user, id)
+  const owned = await loadForEdit(env, user, id)
   if (owned instanceof Response) return owned
   const authorId = owned.row.user_id
   const parsed = await readRequest(request)
   if (parsed instanceof Response) return parsed
 
   const existing = await loadFiles(env, id)
-  const removing = resolveRemovals(parsed.body, existing)
+  const removing = resolveRemovals(parsed.body, existing, user.id, authorId === user.id || isSiteOwner(env, user))
   if (removing instanceof Response) return removing
   const removeIds = new Set(removing.map((f) => f.id))
   const kept = existing.filter((f) => !removeIds.has(f.id))
@@ -401,9 +432,9 @@ export async function updateRecipe(
   try {
     ;[updated] = await env.DB.batch([
       env.DB.prepare(
-        `UPDATE recipes SET title = ?, time_tag = ?, link = ?, notes = ?, updated_at = ?
+        `UPDATE recipes SET title = ?, time_tag = ?, link = ?, notes = ?, updated_at = ?, last_edited_by = ?
          WHERE id = ? AND user_id = ?`,
-      ).bind(input.title, input.timeTag, input.link, input.notes, now, id, authorId),
+      ).bind(input.title, input.timeTag, input.link, input.notes, now, user.id, id, authorId),
       env.DB.prepare('DELETE FROM recipe_meals WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, authorId),
       env.DB.prepare('DELETE FROM recipe_food_types WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, authorId),
       env.DB.prepare('DELETE FROM recipe_occasions WHERE recipe_id = ?1 AND EXISTS (SELECT 1 FROM recipes WHERE id = ?1 AND user_id = ?2)').bind(id, authorId),
@@ -438,7 +469,7 @@ export async function updateRecipe(
 
 export async function deleteRecipe(env: AppEnv, user: SessionUser, id: string): Promise<Response> {
   if (!(await takeWriteToken(env, user.id))) return rateLimitedResponse()
-  const owned = await loadOwned(env, user, id)
+  const owned = await loadForDelete(env, user, id)
   if (owned instanceof Response) return owned
   // Keys are read before the row goes (the file rows cascade away with it).
   const keys = (await loadFiles(env, id)).map((f) => f.r2_key)

@@ -73,7 +73,7 @@ describe('create and read', () => {
     expect((await list(cookie)).map((r) => r.id)).toEqual([recipe.id])
   })
 
-  it('lists newest first and sets canEdit per viewer', async () => {
+  it('lists newest first and sets canDelete per viewer (canEdit is true for everyone)', async () => {
     const a = await signIn({ sub: 'a', name: 'Ann' })
     const b = await signIn({ sub: 'b', name: 'Bob Builder', email: 'b@example.com' })
     const first = await makeRecipe(a.cookie, { title: 'First' })
@@ -81,7 +81,8 @@ describe('create and read', () => {
     const second = await makeRecipe(b.cookie, { title: 'Second' })
     const asA = await list(a.cookie)
     expect(asA.map((r) => r.id)).toEqual([second.id, first.id])
-    expect(asA.map((r) => r.canEdit)).toEqual([false, true])
+    expect(asA.map((r) => r.canEdit)).toEqual([true, true])
+    expect(asA.map((r) => (r as Recipe & { canDelete: boolean }).canDelete)).toEqual([false, true])
     expect(asA[0].addedBy).toBe('Bob')
     expect(JSON.stringify(asA)).not.toContain('Builder')
     expect(JSON.stringify(asA)).not.toContain('ownerId')
@@ -259,16 +260,16 @@ describe('edit and delete', () => {
     expect((await send(a.cookie, 'GET', `/api/recipes/${r.id}`).then((x) => x.json()) as { recipe: Recipe }).recipe).toMatchObject({ canEdit: true })
   })
 
-  it('non-owner gets 403 on edit and delete and nothing changes; missing is 404', async () => {
+  it('non-author can edit, gets 403 on delete and nothing is removed; missing is 404', async () => {
     const a = await signIn({ sub: 'a', name: 'Ann' })
     const b = await signIn({ sub: 'b', email: 'b@example.com', name: 'Bob' })
     const r = await makeRecipe(a.cookie)
     const put = await send(b.cookie, 'PUT', `/api/recipes/${r.id}`, { ...valid, title: 'Hacked' })
     const del = await send(b.cookie, 'DELETE', `/api/recipes/${r.id}`)
-    expect(put.status).toBe(403)
+    expect(put.status).toBe(200)
     expect(del.status).toBe(403)
-    expect(((await put.json()) as { error: { code: string } }).error.code).toBe('forbidden')
-    expect((await list(a.cookie))[0].title).toBe('Pasta bake')
+    expect(((await del.json()) as { error: { code: string } }).error.code).toBe('forbidden')
+    expect((await list(a.cookie))[0].title).toBe('Hacked')
     expect((await send(b.cookie, 'PUT', '/api/recipes/missing', valid)).status).toBe(404)
     expect((await send(b.cookie, 'DELETE', '/api/recipes/missing')).status).toBe(404)
   })

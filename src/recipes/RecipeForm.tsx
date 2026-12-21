@@ -268,7 +268,8 @@ export function RecipeForm() {
       } else if (err instanceof ApiError && err.status === 401) {
         setBanner(`You were signed out, so the recipe was not saved. Sign in and press Save again. Everything you typed is still here${newFiles.length > 0 ? ', but you may need to choose your files again' : ''}.`)
       } else if (err instanceof ApiError && err.status === 403) {
-        setBanner('Only the person who added this recipe can change it.')
+        // The server says which rule applied, e.g. "You can only remove files you added."
+        setBanner(err.message || 'You cannot change this recipe.')
       } else if (err instanceof ApiError && err.status === 404) {
         setBanner('This recipe no longer exists, so it could not be saved.')
       } else if (err instanceof ApiError && err.status === 413) {
@@ -290,7 +291,7 @@ export function RecipeForm() {
     return (
       <section className="flex flex-col items-start gap-3 py-4">
         {load === 'not-found' && (<><h2 className="text-2xl">Recipe not found</h2><p className="text-muted-foreground">It may have been deleted, or the link is not quite right.</p></>)}
-        {load === 'forbidden' && (<><h2 className="text-2xl">You cannot edit this one</h2><p className="text-muted-foreground">Only the person who added a recipe can change it.</p></>)}
+        {load === 'forbidden' && (<><h2 className="text-2xl">You cannot edit this one</h2><p className="text-muted-foreground">This recipe cannot be edited right now.</p></>)}
         {load === 'failed' && (
           <>
             <Banner tone="error" className="w-full">Could not open this recipe. Check your connection and try again.</Banner>
@@ -465,9 +466,11 @@ export function RecipeForm() {
                       {f.name} <span className="text-muted-foreground">({formatBytes(f.size)})</span>
                       {removed && <span className="block no-underline text-muted-foreground">Will be removed when you save</span>}
                     </span>
-                    <Button variant="ghost" className="shrink-0" onClick={() => toggleExisting(f)} disabled={saving} aria-label={`${removed ? 'Keep' : 'Remove'} ${f.name}`}>
-                      {removed ? 'Undo' : 'Remove'}
-                    </Button>
+                    {f.canRemove && (
+                      <Button variant="ghost" className="shrink-0" onClick={() => toggleExisting(f)} disabled={saving} aria-label={`${removed ? 'Keep' : 'Remove'} ${f.name}`}>
+                        {removed ? 'Undo' : 'Remove'}
+                      </Button>
+                    )}
                   </li>
                 )
               })}
