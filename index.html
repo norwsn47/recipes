@@ -4,11 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Family Recipes</title>
+    <meta name="description" content="Family Recipes is a website for saving and sharing family recipes: links, notes and photos, sorted by meal." />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app loads, and to crawlers that do not run JavaScript (Google checks this
+           page as the app's public home page). React replaces it on first render. -->
+      <main>
+        <h1>Family Recipes</h1>
+        <p>Family Recipes is a website for saving and sharing recipes with family and friends. Add a recipe from a link, a photo or a PDF, write notes, and find it again by meal, food type or cooking time.</p>
+        <p>Sign in with your Google account to see and add recipes. We use your name and email address only to run the site.</p>
+        <p><a href="/privacy">Privacy policy</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
