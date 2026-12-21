@@ -1,5 +1,5 @@
 # BACKLOG.md
-Last updated: 19 December 2026
+Last updated: 21 December 2026
 
 > A to-do list, so nothing gets forgotten. Open items only.
 > - **Removing:** whoever finishes an item deletes its line in the same commit as the change (the project-manager for large changes, the main session for small ones). Add a `CHANGELOG.md` note only if it was a decision or a reversal.
@@ -75,8 +75,8 @@ Manual step for you: the one-off recipe import is done; delete or move `import/`
 
 <!-- Not to-dos. Decisions not to fix something, so reviews and audits don't raise them again. -->
 <!-- One line each: what, and why it's accepted. e.g. "Dialogs don't trap keyboard focus - accepted, low keyboard use (27 Sep 2026)" -->
-- Only the owner's Google test users can sign in (Google app kept in Testing mode); they see Google's "app isn't verified" notice, and every signed-in user can view all recipes - chosen by the user (11 Oct 2026)
-- One test user can fill the shared 5 GB cap and block uploads for everyone until the owner clears content by hand; residual R2 overage is bounded by the caps, not eliminated - accepted (11 Oct 2026)
+- Anyone with a Google account can sign in (Google app published, no guest list), and every signed-in user can view all recipes, edit any recipe and upload files - chosen by the user (21 Dec 2026; replaces the 11 Oct test-user-only rule)
+- One user can fill the shared 5 GB cap and block uploads for everyone until the owner clears content by hand; residual R2 overage is bounded by the caps, not eliminated - accepted (11 Oct 2026)
 - If the Workers or D1 free tier runs out, the app errors until 00:00 UTC (no bill); the anonymous sign-in endpoint has no rate limit and is one more path to that - accepted (11 Oct 2026; sign-in path added 18 Oct 2026)
 - npm audit shows 5 high findings, all dev-only inside @cloudflare/vitest-pool-workers (nested undici/sharp/miniflare); none ship in the Worker; do not run `npm audit fix --force` - accepted pending backlog #8 (11 Oct 2026)
 - HEIC files preview only in Safari; other browsers get a labelled download - accepted (11 Oct 2026)

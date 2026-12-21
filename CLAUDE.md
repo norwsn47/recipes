@@ -205,9 +205,9 @@ Layout: Mobile-first
 <!-- Add any rules specific to this project below this line -->
 
 **Out of scope** (deliberate; salvaged from the retired PRD, 18 October 2026)
-- No admin role, in-app moderation, report button or in-app user management. Access is the Google test-user list. Any signed-in user can edit any recipe and add files to it; only the author and the site owner (the verified Google email in the `OWNER_EMAIL` Worker secret, matched trimmed and case-insensitively; nobody when unset) can delete a recipe (owner decision, 21 December 2026). Never put the address in the repo, which is public.
-- No Google app publishing, Branding page or privacy policy: the app stays in Testing mode permanently.
-- No public or signed-out viewing, no other sign-in methods, no Cloudflare Access. The one exception is the `/r/:id` share preview, which shows a recipe's title and nothing else (owner decision, 18 October 2026; narrowed to title only, 28 November 2026).
+- No admin role, in-app moderation, report button or in-app user management. Anyone with a Google account can sign in (Google app published, no guest list; owner decision, 21 December 2026). Any signed-in user can edit any recipe and add files to it; only the author and the site owner (the verified Google email in the `OWNER_EMAIL` Worker secret, matched trimmed and case-insensitively; nobody when unset) can delete a recipe (owner decision, 21 December 2026). Never put the address in the repo, which is public.
+- The Google app is published with Branding (logo, home page, privacy policy). The privacy policy is the static `public/privacy.html` at `/privacy`; keep it true when what the app stores or shares changes. The sign-in screen must keep its app description and privacy link (Google checks them).
+- No public or signed-out viewing, no other sign-in methods, no Cloudflare Access. The exceptions are the static `/privacy` page and the `/r/:id` share preview, which shows a recipe's title and nothing else (owner decision, 18 October 2026; narrowed to title only, 28 November 2026).
 - No self-service account deletion, data export or usage meter.
 - No comments, ratings, shared favourites or favourite counts.
 - No ingredients, method steps, meal planning or custom tags; the meal and food type lists are fixed in code.

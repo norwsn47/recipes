@@ -48,6 +48,7 @@ export function SignInScreen({ overlay = false, appName }: { overlay?: boolean; 
     <div className={wrapper} role={overlay ? 'dialog' : undefined} aria-modal={overlay || undefined} aria-label={overlay ? 'Sign in again' : undefined}>
       <main className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
         <h1>{appName}</h1>
+        {!overlay && <p className="text-muted-foreground">Save your family's favourite recipes in one place: links, notes and photos, sorted by meal.</p>}
         {overlay && <p className="text-muted-foreground">You were signed out. Sign in again to carry on where you were.</p>}
         {!CLIENT_ID ? (
           <Banner tone="error">
@@ -58,8 +59,8 @@ export function SignInScreen({ overlay = false, appName }: { overlay?: boolean; 
         ) : (
           <div ref={buttonRef} className="flex min-h-11 justify-center" />
         )}
-        <p className="text-sm text-muted-foreground">Only available to members added by the site owner.</p>
         {failed && <Banner tone="error" className="w-full">Sign-in failed, please try again.</Banner>}
+        <a href="/privacy" className="text-sm text-muted-foreground underline underline-offset-4">Privacy policy</a>
       </main>
     </div>
   )
