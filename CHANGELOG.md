@@ -1,9 +1,13 @@
 # CHANGELOG.md
-Last updated: 20 December 2026
+Last updated: 21 December 2026
 > A record of decisions, reversals and notable behaviour changes, newest first. Git history is the full record of everything else, so most changes need no entry here.
 > Whenever you add an entry, update the "Last updated:" date above.
 
 ---
+
+## 21 December 2026 - Anyone can edit any recipe
+- Reversal (owner): any signed-in user can edit any recipe, including its tags, link, notes and files. Deleting a recipe stays with the author and the site owner. An editor can remove only files they uploaded; the author and the owner can remove any. "Added by" never changes on edit, and edits never count towards anyone's recipe cap.
+- Behaviour change (owner): the recipe page shows "Last edited by <first name>, <date>" after any edit, including by the author (migration 0010 adds `recipes.last_edited_by`; must be applied to remote D1 before merging). Recipes edited before this have no editor recorded and show nothing. It is on the recipe page only, never in lists or `/r/:id`.
 
 ## 20 December 2026 - Copy Claude prompt and markdown paste in Notes
 - Behaviour change (owner): the "Add a recipe" choices screen has a "Copy Claude prompt" button (the prompt itself is never shown; text in `src/lib/claudePrompt.ts`). People paste it into Claude with a photo or link to get simple notes in the app's format.

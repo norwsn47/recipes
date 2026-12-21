@@ -1,5 +1,5 @@
 # CLAUDE.md
-Last updated: 19 December 2026
+Last updated: 21 December 2026
 > Ground rules for this project. Read this at the start of every session.
 > Whenever you edit this file, update the "Last updated:" date above to today's date before saving.
 
@@ -205,7 +205,7 @@ Layout: Mobile-first
 <!-- Add any rules specific to this project below this line -->
 
 **Out of scope** (deliberate; salvaged from the retired PRD, 18 October 2026)
-- No admin role, in-app moderation, report button or in-app user management. Access is the Google test-user list. The one exception: the site owner (the verified Google email in the `OWNER_EMAIL` Worker secret, matched trimmed and case-insensitively; nobody when unset) can edit and delete any recipe (owner decision, 19 December 2026). Never put the address in the repo, which is public.
+- No admin role, in-app moderation, report button or in-app user management. Access is the Google test-user list. Any signed-in user can edit any recipe and add files to it; only the author and the site owner (the verified Google email in the `OWNER_EMAIL` Worker secret, matched trimmed and case-insensitively; nobody when unset) can delete a recipe (owner decision, 21 December 2026). Never put the address in the repo, which is public.
 - No Google app publishing, Branding page or privacy policy: the app stays in Testing mode permanently.
 - No public or signed-out viewing, no other sign-in methods, no Cloudflare Access. The one exception is the `/r/:id` share preview, which shows a recipe's title and nothing else (owner decision, 18 October 2026; narrowed to title only, 28 November 2026).
 - No self-service account deletion, data export or usage meter.
@@ -221,7 +221,7 @@ Layout: Mobile-first
 - Favourites are personal, with no counts on recipes (the Favourites tile shows only your own total). Un-favouriting on the Favourites page keeps the row until the next refetch, so a mis-tap can be undone. Rows carry no share button (it is on the recipe page); Home search results carry no heart.
 - Recently viewed is personal: each user sees only their own views (`viewedAt`, one row per user and recipe). Never expose views to other users or on `/r/:id`.
 - Sharing: `GET /r/:id` is the only unauthenticated recipe route (served by the Worker; `/r/*` is in `run_worker_first`). It returns link-preview tags with the title only (no image, description or site name, so chat apps show the bold title and the web address), then redirects to `/recipes/:id`, where signed-out visitors meet the sign-in screen at that URL. Unknown ids get a generic "Family Recipes" page. It has its own strict CSP, a 5-minute public cache and no rate limit (UUID ids, one primary-key read). Never add notes, links, files, names, emails or tags (meals, food types, occasions) to it. `public/og-image.png` and `npm run og-image` are kept but unused, in case the image comes back.
-- Owner edits keep the recipe's author ("Added by") and never count towards anyone's recipe cap; files the owner uploads count against the owner's storage. The author and the owner can each remove files the other added.
+- Edits by anyone other than the author keep the recipe's author ("Added by") and never count towards anyone's recipe cap; files a user uploads count against that user's own storage. An editor can remove only files they uploaded; the author and the owner can remove any file on the recipe. The API returns `canEdit` and `canDelete` per recipe and `canRemove` per file, and the server enforces them (UI hiding is only a convenience). The recipe page shows "Last edited by <first name>, <date>" after any edit, author included (`recipes.last_edited_by`, migration 0010; NULL for recipes never edited since, and set to NULL if the editor's user row is deleted). It never appears in lists or `/r/:id`.
 - "MB" means 1,048,576 bytes. Cap refusals return 409. The ~20 writes/minute limit is a fixed window and approximate on purpose.
 - The "by Outbuild" mark is in the settings pop-up, not on the home screen: a deliberate departure from `design-system/DESIGN.md`.
 - Fonts load from Google Fonts (accepted: visitors' IP addresses go to Google).

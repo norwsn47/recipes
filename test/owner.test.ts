@@ -141,21 +141,22 @@ describe('site owner (OWNER_EMAIL)', () => {
     expect((await send(owner.cookie, 'PUT', `/api/recipes/${r.id}`, { ...body, title: 'X' }, e)).status).toBe(200)
   })
 
-  it('non-owners get 403 on edit and delete of others\' recipes, and nothing changes', async () => {
+  it('non-owners can edit but get 403 on delete of others\' recipes, and canDelete is false', async () => {
     const { author } = await setup()
     const other = await signIn({ sub: 'other', email: 'other@example.com', name: 'Otto Other' })
     const r = await made(author.cookie)
-    expect((await send(other.cookie, 'PUT', `/api/recipes/${r.id}`, { ...body, title: 'Hack' })).status).toBe(403)
     expect((await send(other.cookie, 'DELETE', `/api/recipes/${r.id}`)).status).toBe(403)
-    expect((await recipeOf(await send(other.cookie, 'GET', `/api/recipes/${r.id}`))).canEdit).toBe(false)
-    expect((await one<{ title: string }>('SELECT title FROM recipes WHERE id = ?', r.id)).title).toBe('Pasta bake')
+    const detail = await recipeOf(await send(other.cookie, 'GET', `/api/recipes/${r.id}`))
+    expect(detail.canEdit).toBe(true)
+    expect((detail as R & { canDelete: boolean }).canDelete).toBe(false)
+    expect((await send(other.cookie, 'PUT', `/api/recipes/${r.id}`, { ...body, title: 'Shared' })).status).toBe(200)
+    expect(await count('recipes')).toBe(1)
   })
 
   it('unset or empty OWNER_EMAIL means nobody is owner', async () => {
     const { author, owner } = await setup()
     const r = await made(author.cookie)
     for (const e of [baseEnv, withEnv({ OWNER_EMAIL: '' }), withEnv({ OWNER_EMAIL: '   ' })]) {
-      expect((await send(owner.cookie, 'PUT', `/api/recipes/${r.id}`, body, e)).status).toBe(403)
       expect((await send(owner.cookie, 'DELETE', `/api/recipes/${r.id}`, undefined, e)).status).toBe(403)
     }
   })

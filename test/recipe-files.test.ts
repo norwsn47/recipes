@@ -466,12 +466,10 @@ describe('edit', () => {
 })
 
 describe('ownership', () => {
-  it('a non-owner gets 403 on adding, removing and deleting; nothing changes', async () => {
+  it('a non-author cannot remove the author\'s file or delete the recipe; nothing changes', async () => {
     const a = await signIn({ sub: 'a' })
     const b = await signIn({ sub: 'b', email: 'b@example.com' })
     const r = await recipeOf(await createWith(a.cookie, [png('a.png')]))
-    const add = await editWith(b.cookie, r.id, [png('evil.png')])
-    expect(add.status).toBe(403)
     expect((await sendJson(b.cookie, 'PUT', `/api/recipes/${r.id}`, { ...recipeBody, notes: 'x', removeFileIds: [r.files[0].id] })).status).toBe(403)
     expect((await sendJson(b.cookie, 'DELETE', `/api/recipes/${r.id}`)).status).toBe(403)
     expect(await count('recipe_files')).toBe(1)
@@ -572,7 +570,7 @@ describe('responses and rate limit', () => {
     expect(list[0].files).toBeUndefined()
     expect(text.files).toEqual([])
     expect(withFile.files[0]).toEqual({
-      id: expect.any(String), name: 'a.png', contentType: 'image/png', size: 64,
+      id: expect.any(String), name: 'a.png', contentType: 'image/png', size: 64, canRemove: true,
       url: expect.stringMatching(new RegExp(`^/api/recipes/${withFile.id}/files/`)),
     })
   })

@@ -7,7 +7,7 @@ import type { PageKind } from '../src/lib/grouping'
 import type { FoodType, Meal, RecipeSummary, TimeTag } from '../src/lib/recipes'
 
 function recipe(id: string, over: Partial<RecipeSummary> = {}): RecipeSummary {
-  return { id, title: id, timeTag: 'Less than 30 mins', meals: ['Dinner'], foodTypes: [], occasions: [], addedBy: 'Will', canEdit: false, createdAt: '2026-10-01T00:00:00Z', link: null, hasFiles: false, favourite: false, viewedAt: null, ...over }
+  return { id, title: id, timeTag: 'Less than 30 mins', meals: ['Dinner'], foodTypes: [], occasions: [], addedBy: 'Will', canEdit: true, canDelete: false, createdAt: '2026-10-01T00:00:00Z', link: null, hasFiles: false, favourite: false, viewedAt: null, ...over }
 }
 const q = (s: string) => new URLSearchParams(s)
 const meal = (m: Meal): PageKind => ({ kind: 'meal', meal: m })

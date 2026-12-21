@@ -59,6 +59,8 @@ export interface RecipeFile {
   contentType: 'application/pdf' | 'image/png' | 'image/jpeg' | 'image/heic'
   size: number
   url: string
+  /** True for the uploader, the recipe's author and the site owner. */
+  canRemove: boolean
 }
 
 export interface RecipeSummary {
@@ -70,7 +72,10 @@ export interface RecipeSummary {
   occasions: Occasion[]
   /** The author's first name only. */
   addedBy: string
+  /** True for every signed-in user on an existing recipe. */
   canEdit: boolean
+  /** True for the author and the site owner only. */
+  canDelete: boolean
   createdAt: string
   /** The stored web link (http or https), or null. Validated server-side on save. */
   link: string | null
@@ -84,6 +89,10 @@ export interface RecipeSummary {
 export interface RecipeDetail extends RecipeSummary {
   notes: string | null
   files: RecipeFile[]
+  /** First name of whoever made the most recent edit (the author too), or null if never edited. Single-recipe responses only. */
+  lastEditedBy: string | null
+  /** When that edit happened (ISO string, like createdAt), or null whenever lastEditedBy is null. */
+  lastEditedAt: string | null
 }
 
 export interface RecipeInput {
