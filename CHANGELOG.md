@@ -5,6 +5,10 @@ Last updated: 21 December 2026
 
 ---
 
+## 21 December 2026 - Sign-in open to any Google account
+- Reversal (owner): the Google app is published (no longer Testing mode), so anyone with a Google account can sign in, with no guest list. This replaces the 11 October decision. Every signed-in user can see every recipe, edit any recipe and upload files (deleting stays with the author and the owner); the owner accepted this after being told strangers could change recipes and use shared storage.
+- Behaviour change: a public privacy policy at `/privacy` (static `public/privacy.html`), and the sign-in screen describes the app and links to it, as Google's brand verification requires. The "Only available to members added by the site owner" line is gone. Google Branding: home `https://recipes.outbuild.uk`, privacy `https://recipes.outbuild.uk/privacy`, authorised domain `outbuild.uk`, logo = the green "R" app icon.
+
 ## 21 December 2026 - Anyone can edit any recipe
 - Reversal (owner): any signed-in user can edit any recipe, including its tags, link, notes and files. Deleting a recipe stays with the author and the site owner. An editor can remove only files they uploaded; the author and the owner can remove any. "Added by" never changes on edit, and edits never count towards anyone's recipe cap.
 - Behaviour change (owner): the recipe page shows "Last edited by <first name>, <date>" after any edit, including by the author (migration 0010 adds `recipes.last_edited_by`; must be applied to remote D1 before merging). Recipes edited before this have no editor recorded and show nothing. It is on the recipe page only, never in lists or `/r/:id`.
