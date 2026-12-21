@@ -5,7 +5,8 @@ import { initGoogle, loadGoogle } from '../lib/google'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
 
-/** The only thing a signed-out visitor sees: the app name and the Google button. */
+/** What a signed-out visitor sees: the app name, what it is for, the Google button and the privacy link.
+ * It doubles as Google's public home page for the OAuth app, so keep the description and link. */
 export function SignInScreen({ overlay = false, appName }: { overlay?: boolean; appName: string }) {
   const { signIn } = useAuth()
   const buttonRef = useRef<HTMLDivElement>(null)
@@ -48,7 +49,11 @@ export function SignInScreen({ overlay = false, appName }: { overlay?: boolean; 
     <div className={wrapper} role={overlay ? 'dialog' : undefined} aria-modal={overlay || undefined} aria-label={overlay ? 'Sign in again' : undefined}>
       <main className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
         <h1>{appName}</h1>
-        {!overlay && <p className="text-muted-foreground">Save your family's favourite recipes in one place: links, notes and photos, sorted by meal.</p>}
+        {!overlay && (
+          <p className="text-muted-foreground">
+            A website for saving and sharing recipes with family and friends. Add a recipe from a link, a photo or a PDF, write notes, and find it again by meal, food type or cooking time.
+          </p>
+        )}
         {overlay && <p className="text-muted-foreground">You were signed out. Sign in again to carry on where you were.</p>}
         {!CLIENT_ID ? (
           <Banner tone="error">
@@ -60,6 +65,11 @@ export function SignInScreen({ overlay = false, appName }: { overlay?: boolean; 
           <div ref={buttonRef} className="flex min-h-11 justify-center" />
         )}
         {failed && <Banner tone="error" className="w-full">Sign-in failed, please try again.</Banner>}
+        {!overlay && (
+          <p className="text-sm text-muted-foreground">
+            Sign in with your Google account to see and add recipes. We use your name and email address only to run the site.
+          </p>
+        )}
         <a href="/privacy" className="text-sm text-muted-foreground underline underline-offset-4">Privacy policy</a>
       </main>
     </div>
